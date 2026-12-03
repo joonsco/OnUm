@@ -1,5 +1,6 @@
 appId: com.klangdeck.audio
 productName: OnUm
+icon: assets/app-icon.png
 copyright: Copyright © 2026 온음 Audio
 
 directories:
