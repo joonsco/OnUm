@@ -50,7 +50,14 @@ jobs:
         run: npm ci
 
       - name: Build macOS DMG & ZIP (Apple Silicon + Intel)
-        run: npm run mac:app -- --publish never
+        run: npm run mac:app -- --publish never -c.mac.identity=- -c.mac.hardenedRuntime=false
+
+      - name: Verify macOS app binaries
+        run: |
+          codesign --verify --deep --strict release/mac-arm64/OnUm.app
+          codesign --verify --deep --strict release/mac/OnUm.app
+          lipo -verify_arch arm64 release/mac-arm64/OnUm.app/Contents/MacOS/OnUm
+          lipo -verify_arch x86_64 release/mac/OnUm.app/Contents/MacOS/OnUm
 
       - name: Upload macOS App Packages
         uses: actions/upload-artifact@v4
