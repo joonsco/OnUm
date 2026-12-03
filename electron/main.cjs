@@ -1,43 +1,39 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, screen } = require('electron');
-const http = require('http');
-const fs = require('fs');
+const { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, net, protocol, screen } = require('electron');
 const path = require('path');
+const { pathToFileURL } = require('url');
 
 let mainWindow = null;
 let tray = null;
-let staticServer = null;
 let isQuitting = false;
 let currentMode = 'full';
 
-const MIME_TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.png': 'image/png',
-  '.svg': 'image/svg+xml',
-  '.woff2': 'font/woff2',
-};
+const APP_URL = 'onum://app/';
+const distDir = path.join(__dirname, '..', 'dist');
 
-function startDistServer(distDir) {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const cleanUrl = (req.url || '/').split('?')[0];
-      let filePath = path.join(distDir, cleanUrl === '/' ? 'index.html' : cleanUrl);
-      if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-        filePath = path.join(distDir, 'index.html');
-      }
-      const ext = path.extname(filePath).toLowerCase();
-      res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
-      fs.createReadStream(filePath).pipe(res);
-    });
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      resolve({ server, url: `http://127.0.0.1:${port}` });
-    });
-  });
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'onum', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+]);
+
+function serveAppFile(request) {
+  const url = new URL(request.url);
+  if (url.host !== 'app') return new Response(null, { status: 404 });
+
+  let pathname;
+  try {
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    return new Response(null, { status: 400 });
+  }
+
+  const filePath = path.join(distDir, pathname === '/' ? 'index.html' : pathname);
+  const relativePath = path.relative(distDir, filePath);
+  if (!relativePath || relativePath === '..' ||
+      relativePath.startsWith('..' + path.sep) || path.isAbsolute(relativePath) ||
+      pathname.includes('\\') || pathname.includes('\0')) {
+    return new Response(null, { status: 400 });
+  }
+
+  return net.fetch(pathToFileURL(filePath).href);
 }
 
 const zlib = require('zlib');
@@ -154,16 +150,9 @@ async function createWindow() {
     },
   });
 
-  if (process.env.VITE_DEV_SERVER_URL) {
-    await mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
-  } else {
-    const distDir = path.join(__dirname, '..', 'dist');
-    const started = await startDistServer(distDir);
-    staticServer = started.server;
-    await mainWindow.loadURL(started.url);
-  }
+  await mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL || APP_URL);
 
-  // Minimize to Windows system tray on close button unless explicitly quitting
+  // Keep playback active when the window is hidden.
   mainWindow.on('close', (event) => {
     if (!isQuitting) {
       event.preventDefault();
@@ -187,7 +176,7 @@ function createTray() {
     },
     { type: 'separator' },
     {
-      label: '우측 하단 트레이로 숨기기',
+      label: process.platform === 'darwin' ? '메뉴 막대로 숨기기' : '시스템 트레이로 숨기기',
       click: () => applyWindowMode('tray'),
     },
     { type: 'separator' },
@@ -216,6 +205,7 @@ ipcMain.on('klangdeck:set-window-mode', (_event, mode) => {
 });
 
 app.whenReady().then(async () => {
+  protocol.handle('onum', serveAppFile);
   await createWindow();
   createTray();
 });
@@ -230,7 +220,4 @@ app.on('activate', () => {
 
 app.on('before-quit', () => {
   isQuitting = true;
-  if (staticServer) {
-    staticServer.close();
-  }
 });

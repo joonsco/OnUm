@@ -16,27 +16,26 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
+          cache: npm
 
       - name: Install dependencies
-        run: npm install
-
-      - name: Install Electron packagers
-        run: npm install --no-save electron electron-builder
+        run: npm ci
 
       - name: Build Windows Portable & Setup EXE
-        run: npm run win:all
+        run: npm run win:all -- --publish never
 
       - name: Upload Windows Executables
         uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: Oneum-Windows-EXE
           path: |
             release/*-Portable.exe
             release/*-Setup.exe
 
   build-mac:
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -44,20 +43,19 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
+          cache: npm
 
       - name: Install dependencies
-        run: npm install
-
-      - name: Install Electron packagers
-        run: npm install --no-save electron electron-builder
+        run: npm ci
 
       - name: Build macOS DMG & ZIP (Apple Silicon + Intel)
-        run: npm run mac:app
+        run: npm run mac:app -- --publish never
 
       - name: Upload macOS App Packages
         uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: Oneum-macOS-App
           path: |
             release/*.dmg
