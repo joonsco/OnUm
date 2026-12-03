@@ -1,0 +1,6 @@
+{
+  "name": "KlangDeck — Hi-Res Audio Player",
+  "description": "모던한 다크 그레이 & 오렌지 테마의 윈도우 스타일 고음질 음악 파일 재생, 가사, 그룹형 플레이리스트 및 10밴드 EQ 워크스테이션",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
