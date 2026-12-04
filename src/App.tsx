@@ -47,6 +47,11 @@ function loadStored<T>(key: string, fallback: T): T {
 }
 
 export default function App() {
+  const desktopPlatform = (
+    window as Window & { klangdeckDesktop?: { platform?: string } }
+  ).klangdeckDesktop?.platform;
+  const showHiResSettings = desktopPlatform !== 'darwin';
+
   // Library & Collections State
   const [tracks, setTracks] = useState<Track[]>(INITIAL_TRACKS);
   const [groups, setGroups] = useState<PlaylistGroup[]>(() =>
@@ -528,8 +533,10 @@ export default function App() {
     { id: 'library', label: '라이브러리' },
     { id: 'now-playing', label: '가사 · 앨범' },
     { id: 'equalizer', label: '이퀄라이저' },
-    { id: 'settings', label: '고음질 설정' },
   ];
+  if (showHiResSettings) {
+    navItems.push({ id: 'settings', label: '고음질 설정' });
+  }
 
   return (
     <div
@@ -737,7 +744,7 @@ export default function App() {
           />
         )}
 
-        {activeView === 'settings' && (
+        {showHiResSettings && activeView === 'settings' && (
           <SettingsView
             settings={hiResSettings}
             windowMode={windowMode}
