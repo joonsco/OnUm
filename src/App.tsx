@@ -53,7 +53,14 @@ export default function App() {
   const showHiResSettings = desktopPlatform !== 'darwin';
 
   // Library & Collections State
-  const [tracks, setTracks] = useState<Track[]>(INITIAL_TRACKS);
+  const [savedLyrics, setSavedLyrics] = useState(() =>
+    loadStored<Record<string, LyricLine[]>>('klangdeck_lyrics', {})
+  );
+  const [libraryTracks, setTracks] = useState<Track[]>(INITIAL_TRACKS);
+  const tracks = useMemo(() => libraryTracks.map((track) => {
+    const lyrics = savedLyrics[track.id];
+    return lyrics ? { ...track, lyrics } : track;
+  }), [libraryTracks, savedLyrics]);
   const [groups, setGroups] = useState<PlaylistGroup[]>(() =>
     loadStored('klangdeck_groups', INITIAL_GROUPS)
   );
@@ -283,9 +290,13 @@ export default function App() {
   useEffect(() => {
     audioEngine.setCallbacks(
       (time) => setCurrentTime(time),
-      () => handleNext()
+      () => handleNext(),
+      () => {
+        setPlaybackStatus('paused');
+        showToast('음원을 재생할 수 없습니다.');
+      }
     );
-  }, [handleNext]);
+  }, [handleNext, showToast]);
 
   const handleTogglePlayPause = useCallback(() => {
     if (!currentTrack) return;
@@ -335,13 +346,24 @@ export default function App() {
       return;
     }
 
-    const imported = await Promise.all(
-      files.map(async (f) => {
-        const track = await createTrackFromFile(f);
-        await saveLocalTrackToDb(track, f);
-        return track;
+    const results = await Promise.allSettled(
+      files.map(async (file) => {
+        const track = await createTrackFromFile(file);
+        try {
+          await saveLocalTrackToDb(track, file);
+          return track;
+        } catch (error) {
+          if (track.objectUrl) URL.revokeObjectURL(track.objectUrl);
+          throw error;
+        }
       })
     );
+    const imported = results.flatMap((result) => result.status === 'fulfilled' ? [result.value] : []);
+    const failed = files.length - imported.length;
+    if (imported.length === 0) {
+      showToast('음원을 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도해주세요.');
+      return;
+    }
     setTracks((prev) => [...imported, ...prev]);
 
     // If currently viewing a specific playlist, automatically add imported tracks to it
@@ -365,7 +387,9 @@ export default function App() {
       setPlaybackStatus('playing');
       audioEngine.loadTrack(first, true);
     }
-    showToast(`${imported.length}개의 로컬 음원 파일을 불러왔습니다.`);
+    showToast(failed > 0
+      ? `${imported.length}곡을 가져왔으며 ${failed}곡은 저장하지 못했습니다.`
+      : `${imported.length}개의 로컬 음원 파일을 불러왔습니다.`);
   };
 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
@@ -471,7 +495,7 @@ export default function App() {
     }
 
     const remainingTracks = tracks.filter((t) => t.id !== trackId);
-    setTracks(remainingTracks);
+    setTracks((prev) => prev.filter((t) => t.id !== trackId));
     setQueueIds((prev) => prev.filter((id) => id !== trackId));
     setPlaylists((prev) =>
       prev.map((pl) => ({
@@ -497,10 +521,14 @@ export default function App() {
   };
 
   const handleUpdateLyrics = (trackId: string, lyrics: LyricLine[]) => {
-    setTracks((prev) =>
-      prev.map((t) => (t.id === trackId ? { ...t, lyrics } : t))
-    );
-    showToast('가사가 저장되었습니다.');
+    const updated = { ...savedLyrics, [trackId]: lyrics };
+    try {
+      localStorage.setItem('klangdeck_lyrics', JSON.stringify(updated));
+      setSavedLyrics(updated);
+      showToast('가사가 저장되었습니다.');
+    } catch {
+      showToast('가사를 저장하지 못했습니다.');
+    }
   };
 
   // EQ Handlers
@@ -535,7 +563,7 @@ export default function App() {
     { id: 'equalizer', label: '이퀄라이저' },
   ];
   if (showHiResSettings) {
-    navItems.push({ id: 'settings', label: '고음질 설정' });
+    navItems.push({ id: 'settings', label: '설정' });
   }
 
   return (

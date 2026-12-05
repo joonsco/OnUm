@@ -68,12 +68,52 @@ export function serializeLyrics(lyrics: LyricLine[]): string {
     .join('\n');
 }
 
+async function readAudioQuality(file: File, format: Track['format']) {
+  const unknown = { bitDepth: '미확인', sampleRate: '미확인' };
+  if (format !== 'WAV' && format !== 'FLAC') return unknown;
+
+  const header = new DataView(await file.slice(0, 65536).arrayBuffer());
+  let rate = 0;
+  let bits = 0;
+
+  if (format === 'FLAC' && header.byteLength >= 42 &&
+      header.getUint32(0) === 0x664c6143 &&
+      (header.getUint32(4) & 0x7fffffff) === 34) {
+    const streamInfo = header.getUint32(18);
+    rate = streamInfo >>> 12;
+    bits = ((streamInfo >>> 4) & 31) + 1;
+  }
+
+  if (format === 'WAV' && header.byteLength >= 12 &&
+      header.getUint32(0) === 0x52494646 && header.getUint32(8) === 0x57415645) {
+    for (let offset = 12; offset + 8 <= header.byteLength;) {
+      const size = header.getUint32(offset + 4, true);
+      if (header.getUint32(offset) === 0x666d7420 && size >= 16 &&
+          offset + 24 <= header.byteLength && offset + 8 + size <= file.size) {
+        const encoding = header.getUint16(offset + 8, true);
+        rate = header.getUint32(offset + 12, true);
+        if (encoding === 1 || encoding === 3) {
+          bits = header.getUint16(offset + 22, true);
+        }
+        break;
+      }
+      offset += 8 + size + (size % 2);
+    }
+  }
+
+  return {
+    bitDepth: bits > 0 ? `${bits}-bit` : unknown.bitDepth,
+    sampleRate: rate > 0 ? `${rate / 1000} kHz` : unknown.sampleRate,
+  };
+}
+
 export async function createTrackFromFile(file: File): Promise<Track> {
-  const objectUrl = URL.createObjectURL(file);
   const ext = file.name.split('.').pop()?.toUpperCase() ?? 'MP3';
   const format = (['FLAC', 'WAV', 'MP3', 'AAC', 'OGG', 'M4A'].includes(ext)
     ? ext
     : 'MP3') as Track['format'];
+  const quality = await readAudioQuality(file, format);
+  const objectUrl = URL.createObjectURL(file);
 
   const baseName = file.name.replace(/\.[^/.]+$/, '');
   let artist = '로컬 음원';
@@ -118,8 +158,8 @@ export async function createTrackFromFile(file: File): Promise<Track> {
     album: '내 컴퓨터 음원 폴더',
     duration,
     format,
-    bitDepth: isLossless ? '24-bit' : '16-bit',
-    sampleRate: isLossless ? '96 kHz' : '44.1 kHz',
+    ...quality,
+    metadataRead: true,
     bitrate: `${estimatedKbps.toLocaleString()} kbps`,
     objectUrl,
     fileName: file.name,

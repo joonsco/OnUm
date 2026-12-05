@@ -26,6 +26,7 @@ export class AudioEngine {
   // State
   private currentTrack: Track | null = null;
   private isPlaying = false;
+  private playRequest = 0;
   private volume = 0.78;
   private isMuted = false;
 
@@ -46,14 +47,17 @@ export class AudioEngine {
 
   // Callbacks
   private onTimeUpdateCb: ((time: number) => void) | null = null;
+  private onPlaybackErrorCb: (() => void) | null = null;
   private onEndedCb: (() => void) | null = null;
 
   public setCallbacks(
     onTimeUpdate: (time: number) => void,
-    onEnded: () => void
+    onEnded: () => void,
+    onPlaybackError: () => void
   ) {
     this.onTimeUpdateCb = onTimeUpdate;
     this.onEndedCb = onEnded;
+    this.onPlaybackErrorCb = onPlaybackError;
   }
 
   private ensureContext() {
@@ -196,6 +200,7 @@ export class AudioEngine {
   }
 
   public loadTrack(track: Track, autoPlay = false) {
+    this.playRequest++;
     this.stopSynthLoops();
     const isSameTrack = this.currentTrack?.id === track.id;
     this.currentTrack = track;
@@ -233,8 +238,11 @@ export class AudioEngine {
     this.isPlaying = true;
 
     if (this.currentTrack.objectUrl && this.audioEl) {
+      const request = ++this.playRequest;
       void this.audioEl.play().catch(() => {
-        // Autoplay restriction handled gracefully
+        if (request !== this.playRequest) return;
+        this.isPlaying = false;
+        this.onPlaybackErrorCb?.();
       });
     } else {
       this.startSynthPlayback();
@@ -242,6 +250,7 @@ export class AudioEngine {
   }
 
   public pause() {
+    this.playRequest++;
     this.isPlaying = false;
     if (this.currentTrack?.objectUrl && this.audioEl) {
       this.audioEl.pause();
@@ -251,6 +260,7 @@ export class AudioEngine {
   }
 
   public stop() {
+    this.playRequest++;
     this.isPlaying = false;
     if (this.currentTrack?.objectUrl && this.audioEl) {
       this.audioEl.pause();

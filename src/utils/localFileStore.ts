@@ -25,24 +25,18 @@ function openDb(): Promise<IDBDatabase> {
 }
 
 export async function saveLocalTrackToDb(track: Track, file: Blob): Promise<void> {
+  const db = await openDb();
   try {
-    const db = await openDb();
     const tx = db.transaction(STORE_NAME, 'readwrite');
-    const store = tx.objectStore(STORE_NAME);
     const { objectUrl: _omit, ...serializableTrack } = track;
-    const record: StoredAudioRecord = {
-      id: track.id,
-      track: serializableTrack,
-      blob: file,
-    };
-    store.put(record);
+    const record: StoredAudioRecord = { id: track.id, track: serializableTrack, blob: file };
     await new Promise<void>((resolve, reject) => {
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error ?? new Error('Audio storage transaction aborted'));
+      tx.objectStore(STORE_NAME).put(record);
     });
+  } finally {
     db.close();
-  } catch {
-    // Ignore IndexedDB unavailable errors gracefully
   }
 }
 
@@ -60,6 +54,8 @@ export async function loadLocalTracksFromDb(): Promise<Track[]> {
 
     return records.map((rec) => ({
       ...rec.track,
+      bitDepth: rec.track.metadataRead ? rec.track.bitDepth : '미확인',
+      sampleRate: rec.track.metadataRead ? rec.track.sampleRate : '미확인',
       objectUrl: URL.createObjectURL(rec.blob),
     }));
   } catch {

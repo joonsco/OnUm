@@ -20,6 +20,7 @@ export interface Track {
   duration: number; // seconds
   format: 'FLAC' | 'WAV' | 'MP3' | 'AAC' | 'OGG' | 'M4A';
   bitDepth: string; // e.g., '24-bit' or '16-bit'
+  metadataRead?: boolean;
   sampleRate: string; // e.g., '96 kHz' or '44.1 kHz'
   bitrate: string; // e.g., '2,840 kbps'
   coverUrl?: string;

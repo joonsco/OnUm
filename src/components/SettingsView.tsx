@@ -1,8 +1,5 @@
 import React from 'react';
 import {
-  AudioLines,
-  Cpu,
-  Disc,
   Minimize2,
   Monitor,
   Package,
@@ -10,10 +7,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import {
-  DitherMode,
   HiResSettings,
-  OutputDriverMode,
-  ReplayGainMode,
   WindowMode,
 } from '../types/music';
 
@@ -30,209 +24,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onUpdate,
   onChangeWindowMode,
 }) => {
-  const drivers: { id: OutputDriverMode; label: string; desc: string }[] = [
-    {
-      id: 'wasapi',
-      label: 'WASAPI Exclusive',
-      desc: 'Windows 오디오 믹서를 우회하여 DAC에 비트 퍼펙트로 출력합니다.',
-    },
-    {
-      id: 'asio',
-      label: 'ASIO Low Latency',
-      desc: '외장 오디오 인터페이스 전용 초저지연 스트림 모드입니다.',
-    },
-    {
-      id: 'directsound',
-      label: 'Windows DirectSound',
-      desc: '시스템 효과음 및 타 앱과 호환되는 표준 윈도우 출력입니다.',
-    },
-    {
-      id: 'webaudio',
-      label: 'Web Audio Precision',
-      desc: '브라우저 내장 32-bit 부동소수점 DSP 엔진을 사용합니다.',
-    },
-  ];
-
   return (
     <div className="flex-1 overflow-y-auto bg-[#121417] px-8 py-7">
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="pb-5 border-b border-white/[0.07]">
           <h1 className="text-2xl font-bold text-white tracking-tight">
-            고음질 사운드 출력 및 엔진 설정
+            설정
           </h1>
           <p className="text-[13px] text-[#9CA3AF] mt-1">
-            Windows 오디오 출력 드라이버, 샘플링 레이트, 비트 심도 및 가사/스펙트럼 표시 옵션을 설정합니다.
+            오디오는 Web Audio를 통해 시스템 기본 출력 장치로 재생됩니다.
           </p>
         </div>
 
-        {/* Output Driver Mode */}
-        <section className="bg-[#17191D] border border-white/[0.07] rounded-2xl p-6 space-y-4">
-          <div className="flex items-center gap-2.5">
-            <AudioLines className="w-4 h-4 text-[#F97316]" />
-            <h2 className="text-[15px] font-semibold text-white">
-              Windows 오디오 출력 드라이버
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {drivers.map((drv) => {
-              const active = settings.driverMode === drv.id;
-              return (
-                <button
-                  key={drv.id}
-                  type="button"
-                  onClick={() => onUpdate({ driverMode: drv.id })}
-                  className={`text-left p-4 rounded-xl border transition-colors ${
-                    active
-                      ? 'bg-[#F97316]/10 border-[#F97316] text-white'
-                      : 'bg-[#1C1F24] border-white/[0.06] text-[#CBD0D9] hover:border-white/[0.15]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-[14px] font-semibold">{drv.label}</span>
-                    {active && (
-                      <span className="text-[11px] font-medium text-[#F97316]">
-                        선택됨
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[12px] text-[#8C93A1] leading-relaxed">
-                    {drv.desc}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Sample Rate & Bit Depth */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <section className="bg-[#17191D] border border-white/[0.07] rounded-2xl p-6 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <Cpu className="w-4 h-4 text-[#F97316]" />
-              <h2 className="text-[15px] font-semibold text-white">
-                목표 샘플링 레이트
-              </h2>
-            </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              {(
-                ['44.1 kHz', '48.0 kHz', '96.0 kHz', '192.0 kHz'] as HiResSettings['targetSampleRate'][]
-              ).map((rate) => (
-                <button
-                  key={rate}
-                  type="button"
-                  onClick={() => onUpdate({ targetSampleRate: rate })}
-                  className={`py-2.5 px-3 rounded-lg font-mono tabular-nums text-[13px] border transition-colors ${
-                    settings.targetSampleRate === rate
-                      ? 'bg-[#F97316] border-[#F97316] text-white font-semibold'
-                      : 'bg-[#1C1F24] border-white/[0.06] text-[#A1A7B3] hover:text-white'
-                  }`}
-                >
-                  {rate}
-                </button>
-              ))}
-            </div>
-            <p className="text-[12px] text-[#7B8290]">
-              고해상도 FLAC/WAV 재생 시 리샘플링 손실을 최소화합니다.
-            </p>
-          </section>
-
-          <section className="bg-[#17191D] border border-white/[0.07] rounded-2xl p-6 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <Disc className="w-4 h-4 text-[#F97316]" />
-              <h2 className="text-[15px] font-semibold text-white">
-                내부 DSP 비트 심도
-              </h2>
-            </div>
-            <div className="grid grid-cols-3 gap-2.5">
-              {(
-                ['16-bit', '24-bit', '32-bit Float'] as HiResSettings['bitDepth'][]
-              ).map((depth) => (
-                <button
-                  key={depth}
-                  type="button"
-                  onClick={() => onUpdate({ bitDepth: depth })}
-                  className={`py-2.5 px-3 rounded-lg font-mono text-[12px] border transition-colors ${
-                    settings.bitDepth === depth
-                      ? 'bg-[#F97316] border-[#F97316] text-white font-semibold'
-                      : 'bg-[#1C1F24] border-white/[0.06] text-[#A1A7B3] hover:text-white'
-                  }`}
-                >
-                  {depth}
-                </button>
-              ))}
-            </div>
-            <p className="text-[12px] text-[#7B8290]">
-              32-bit Float 파이프라인은 EQ 부스트 시 디지털 클리핑을 방지합니다.
-            </p>
-          </section>
-        </div>
-
-        {/* ReplayGain, Dithering & UI toggles */}
         <section className="bg-[#17191D] border border-white/[0.07] rounded-2xl p-6 space-y-5">
           <div className="flex items-center gap-2.5">
             <ShieldCheck className="w-4 h-4 text-[#F97316]" />
             <h2 className="text-[15px] font-semibold text-white">
-              음량 정규화 · 디더링 · 화면 옵션
+              가사 및 스펙트럼
             </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-[13px] font-medium text-[#CBD0D9] block">
-                리플레이 게인 (음량 평준화)
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {(
-                  [
-                    { id: 'off', label: '끄기' },
-                    { id: 'track', label: '트랙 기준' },
-                    { id: 'album', label: '앨범 기준' },
-                  ] as { id: ReplayGainMode; label: string }[]
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onUpdate({ replayGain: item.id })}
-                    className={`py-2 rounded-lg text-[12px] font-medium border transition-colors ${
-                      settings.replayGain === item.id
-                        ? 'bg-[#F97316]/15 border-[#F97316] text-[#FDBA74]'
-                        : 'bg-[#1C1F24] border-white/[0.06] text-[#9CA3AF] hover:text-white'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-[13px] font-medium text-[#CBD0D9] block">
-                디더링 (Dithering)
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {(
-                  [
-                    { id: 'tpdf', label: 'TPDF' },
-                    { id: 'noise-shaping', label: 'Noise Shaping' },
-                    { id: 'off', label: '끄기' },
-                  ] as { id: DitherMode; label: string }[]
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onUpdate({ dithering: item.id })}
-                    className={`py-2 rounded-lg text-[12px] font-medium border transition-colors ${
-                      settings.dithering === item.id
-                        ? 'bg-[#F97316]/15 border-[#F97316] text-[#FDBA74]'
-                        : 'bg-[#1C1F24] border-white/[0.06] text-[#9CA3AF] hover:text-white'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
 
           <div className="pt-4 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
