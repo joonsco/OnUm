@@ -1,0 +1,45 @@
+name: Build Microsoft Store package
+on:
+  push:
+    branches: [store/onum-appx]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - name: Package for Microsoft Store
+        run: npx --no-install electron-builder --win appx --x64 --config electron-builder.store.yml --publish never
+      - name: Check package identity
+        shell: pwsh
+        run: |
+          $packages = @(Get-ChildItem release-store -Filter *.appx)
+          if ($packages.Count -ne 1) { throw 'Expected one Store package' }
+          $archive = [IO.Compression.ZipFile]::OpenRead($packages[0].FullName)
+          try {
+            $reader = [IO.StreamReader]::new($archive.GetEntry('AppxManifest.xml').Open())
+            try { [xml]$manifest = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            $identity = $manifest.Package.Identity
+            if ($identity.Name -cne 'joonsco.OnUm' -or
+                $identity.Publisher -cne 'CN=4488806A-C102-4DC7-8AD6-5C1AF617E881' -or
+                $identity.ProcessorArchitecture -cne 'x64' -or
+                $manifest.Package.Properties.PublisherDisplayName -cne 'joonsco') {
+              throw 'Store package identity mismatch'
+            }
+            if ($identity.Version -notmatch '^\d+\.\d+\.\d+\.0$') { throw 'Invalid Store version' }
+            if (-not $archive.GetEntry('app/OnUm.exe')) { throw 'OnUm.exe missing' }
+          } finally { $archive.Dispose() }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OnUm-Microsoft-Store-x64
+          path: release-store/*.appx
+          if-no-files-found: error
