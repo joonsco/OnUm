@@ -11,4 +11,7 @@ appx:
   backgroundColor: transparent
   languages:
     - ko-KR
+    - en-US
+    - ja-JP
+    - fr-FR
   artifactName: "${productName}-${version}-Store-${arch}.${ext}"

@@ -1,4 +1,4 @@
-name: Build Microsoft Store package
+name: Build Windows APPX and EXE
 on:
   push:
     branches: [store/onum-appx]
@@ -36,10 +36,33 @@ jobs:
               throw 'Store package identity mismatch'
             }
             if ($identity.Version -notmatch '^\d+\.\d+\.\d+\.0$') { throw 'Invalid Store version' }
+            $languages = @($manifest.Package.Resources.Resource | ForEach-Object { $_.Language })
+            if (Compare-Object @('ko-KR', 'en-US', 'ja-JP', 'fr-FR') $languages) {
+              throw "Store languages mismatch: $languages"
+            }
             if (-not $archive.GetEntry('app/OnUm.exe')) { throw 'OnUm.exe missing' }
           } finally { $archive.Dispose() }
       - uses: actions/upload-artifact@v4
         with:
           name: OnUm-Microsoft-Store-x64
           path: release-store/*.appx
+          if-no-files-found: error
+
+  build-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Build Windows setup and portable executables
+        run: npm run win:all -- --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OnUm-Windows-x64-EXE
+          path: |
+            release/*-Setup.exe
+            release/*-Portable.exe
           if-no-files-found: error
