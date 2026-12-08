@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n";
 import React, { useMemo, useRef, useState } from 'react';
 import {
   Maximize2,
@@ -47,6 +48,7 @@ export const MiniPlayerWindow: React.FC<MiniPlayerWindowProps> = ({
   onRestoreFull,
   onMinimizeToTray,
 }) => {
+  const { t } = useI18n();
   const [position, setPosition] = useState<{ x: number; y: number }>(() => ({
     x: Math.max(24, window.innerWidth - 404),
     y: Math.max(24, window.innerHeight - 256),
@@ -109,16 +111,14 @@ export const MiniPlayerWindow: React.FC<MiniPlayerWindowProps> = ({
       >
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-xs bg-[#F97316]" />
-          <span className="text-[12px] font-semibold text-[#E5E7EB]">
-            온음 Mini
-          </span>
+          <span className="text-[12px] font-semibold text-[#E5E7EB]">{t("온음 Mini")}</span>
         </div>
 
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={onMinimizeToTray}
-            title="우측 하단 트레이로 최소화"
+            title={t("우측 하단 트레이로 최소화")}
             className="p-1.5 rounded-md text-[#8C93A1] hover:text-white hover:bg-white/[0.07] transition-colors"
           >
             <Minimize2 className="w-3.5 h-3.5" />
@@ -126,7 +126,7 @@ export const MiniPlayerWindow: React.FC<MiniPlayerWindowProps> = ({
           <button
             type="button"
             onClick={onRestoreFull}
-            title="전체 창으로 복원"
+            title={t("전체 창으로 복원")}
             className="p-1.5 rounded-md text-[#8C93A1] hover:text-[#F97316] hover:bg-white/[0.07] transition-colors"
           >
             <Maximize2 className="w-3.5 h-3.5" />
@@ -146,10 +146,10 @@ export const MiniPlayerWindow: React.FC<MiniPlayerWindowProps> = ({
           />
           <div className="min-w-0 flex-1">
             <div className="text-[14px] font-semibold text-white truncate">
-              {track?.title ?? '재생 중인 곡 없음'}
+              {track?.title ?? t("재생 중인 곡 없음")}
             </div>
             <div className="text-[12px] text-[#9CA3AF] truncate">
-              {track ? `${track.artist} · ${track.format}` : '음원을 선택하세요'}
+              {track ? `${track.artist} · ${track.format}` : t("음원을 선택하세요")}
             </div>
             {activeLyric && (
               <div className="text-[11px] text-[#FDBA74] truncate mt-1">
@@ -178,7 +178,7 @@ export const MiniPlayerWindow: React.FC<MiniPlayerWindowProps> = ({
               step={0.5}
               value={Math.min(currentTime, duration || 100)}
               onChange={(e) => onSeek(parseFloat(e.target.value))}
-              aria-label="미니 플레이어 재생 위치"
+              aria-label={t("미니 플레이어 재생 위치")}
               className="studio-slider absolute inset-0 w-full opacity-0 cursor-pointer"
             />
           </div>
@@ -193,7 +193,7 @@ export const MiniPlayerWindow: React.FC<MiniPlayerWindowProps> = ({
             <button
               type="button"
               onClick={onPrev}
-              title="이전 곡"
+              title={t("이전 곡")}
               className="p-2 rounded-lg text-[#CBD0D9] hover:text-white hover:bg-white/[0.06] transition-colors"
             >
               <SkipBack className="w-3.5 h-3.5 fill-current" />
@@ -202,7 +202,7 @@ export const MiniPlayerWindow: React.FC<MiniPlayerWindowProps> = ({
               type="button"
               onClick={onTogglePlayPause}
               disabled={!track}
-              title={playbackStatus === 'playing' ? '일시정지' : '재생'}
+              title={playbackStatus === 'playing' ? t("일시정지") : t("재생")}
               className="w-8 h-8 rounded-full bg-[#F97316] hover:bg-[#EA580C] disabled:opacity-40 text-white flex items-center justify-center transition-colors"
             >
               {playbackStatus === 'playing' ? (
@@ -215,7 +215,7 @@ export const MiniPlayerWindow: React.FC<MiniPlayerWindowProps> = ({
               type="button"
               onClick={onStop}
               disabled={!track}
-              title="정지"
+              title={t("정지")}
               className="p-2 rounded-lg bg-[#22262C] hover:bg-[#2B3038] text-[#D1D5DB] hover:text-white transition-colors"
             >
               <Square className="w-3 h-3 fill-current" />
@@ -223,7 +223,7 @@ export const MiniPlayerWindow: React.FC<MiniPlayerWindowProps> = ({
             <button
               type="button"
               onClick={onNext}
-              title="다음 곡"
+              title={t("다음 곡")}
               className="p-2 rounded-lg text-[#CBD0D9] hover:text-white hover:bg-white/[0.06] transition-colors"
             >
               <SkipForward className="w-3.5 h-3.5 fill-current" />
@@ -234,7 +234,7 @@ export const MiniPlayerWindow: React.FC<MiniPlayerWindowProps> = ({
             <button
               type="button"
               onClick={onToggleMute}
-              title={isMuted ? '음소거 해제' : '음소거'}
+              title={isMuted ? t("음소거 해제") : t("음소거")}
               className="text-[#8C93A1] hover:text-white shrink-0"
             >
               {isMuted || volume === 0 ? (
@@ -250,7 +250,7 @@ export const MiniPlayerWindow: React.FC<MiniPlayerWindowProps> = ({
               step={0.01}
               value={isMuted ? 0 : volume}
               onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
-              aria-label="미니 플레이어 볼륨"
+              aria-label={t("미니 플레이어 볼륨")}
               className="w-full accent-[#F97316] cursor-pointer"
             />
           </div>

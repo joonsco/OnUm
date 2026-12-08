@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n";
 import React, { useEffect, useRef } from 'react';
 import { audioEngine } from '../audio/AudioEngine';
 
@@ -14,6 +15,7 @@ export const SpectrumVisualizer: React.FC<SpectrumVisualizerProps> = ({
   barCount = 36,
   className = '',
 }) => {
+  const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const peaksRef = useRef<number[]>(new Array(barCount).fill(0));
   const smoothedRef = useRef<number[]>(new Array(barCount).fill(0));
@@ -92,7 +94,7 @@ export const SpectrumVisualizer: React.FC<SpectrumVisualizerProps> = ({
       ref={canvasRef}
       style={{ height: `${height}px` }}
       className={`w-full block ${className}`}
-      aria-label="실시간 주파수 스펙트럼"
+      aria-label={t("실시간 주파수 스펙트럼")}
     />
   );
 };

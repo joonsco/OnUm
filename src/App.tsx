@@ -1,3 +1,4 @@
+import { LANGUAGES, useI18n } from "./i18n";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FolderUp } from 'lucide-react';
 import { audioEngine } from './audio/AudioEngine';
@@ -47,6 +48,7 @@ function loadStored<T>(key: string, fallback: T): T {
 }
 
 export default function App() {
+  const { t, locale, setLocale } = useI18n();
   const desktopPlatform = (
     window as Window & { klangdeckDesktop?: { platform?: string } }
   ).klangdeckDesktop?.platform;
@@ -59,8 +61,20 @@ export default function App() {
   const [libraryTracks, setTracks] = useState<Track[]>(INITIAL_TRACKS);
   const tracks = useMemo(() => libraryTracks.map((track) => {
     const lyrics = savedLyrics[track.id];
-    return lyrics ? { ...track, lyrics } : track;
-  }), [libraryTracks, savedLyrics]);
+    if (!track.isLocal) return lyrics ? { ...track, lyrics } : track;
+    const sourcePath = track.sourcePath?.startsWith('브라우저 IndexedDB · ')
+      ? t("브라우저 IndexedDB · {0}", track.fileName ?? '')
+      : track.sourcePath;
+    return {
+      ...track,
+      artist: track.artist === '로컬 음원' ? t("로컬 음원") : track.artist,
+      album: track.album === '내 컴퓨터 음원 폴더' ? t("내 컴퓨터 음원 폴더") : track.album,
+      bitDepth: track.bitDepth === '미확인' ? t("미확인") : track.bitDepth,
+      sampleRate: track.sampleRate === '미확인' ? t("미확인") : track.sampleRate,
+      sourcePath,
+      lyrics: lyrics ?? track.lyrics,
+    };
+  }), [libraryTracks, savedLyrics, t]);
   const [groups, setGroups] = useState<PlaylistGroup[]>(() =>
     loadStored('klangdeck_groups', INITIAL_GROUPS)
   );
@@ -293,10 +307,10 @@ export default function App() {
       () => handleNext(),
       () => {
         setPlaybackStatus('paused');
-        showToast('음원을 재생할 수 없습니다.');
+        showToast(t("음원을 재생할 수 없습니다."));
       }
     );
-  }, [handleNext, showToast]);
+  }, [handleNext, showToast, t]);
 
   const handleTogglePlayPause = useCallback(() => {
     if (!currentTrack) return;
@@ -342,7 +356,7 @@ export default function App() {
         /\.(mp3|flac|wav|ogg|m4a|aac|opus)$/i.test(f.name)
     );
     if (files.length === 0) {
-      showToast('지원되는 오디오 파일(MP3, FLAC, WAV, M4A, OGG)을 선택해주세요.');
+      showToast(t("지원되는 오디오 파일(MP3, FLAC, WAV, M4A, OGG)을 선택해주세요."));
       return;
     }
 
@@ -361,7 +375,7 @@ export default function App() {
     const imported = results.flatMap((result) => result.status === 'fulfilled' ? [result.value] : []);
     const failed = files.length - imported.length;
     if (imported.length === 0) {
-      showToast('음원을 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도해주세요.');
+      showToast(t("음원을 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도해주세요."));
       return;
     }
     setTracks((prev) => [...imported, ...prev]);
@@ -388,8 +402,8 @@ export default function App() {
       audioEngine.loadTrack(first, true);
     }
     showToast(failed > 0
-      ? `${imported.length}곡을 가져왔으며 ${failed}곡은 저장하지 못했습니다.`
-      : `${imported.length}개의 로컬 음원 파일을 불러왔습니다.`);
+      ? t("{0}곡을 가져왔으며 {1}곡은 저장하지 못했습니다.", imported.length, failed)
+      : t("{0}개의 로컬 음원 파일을 불러왔습니다.", imported.length));
   };
 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
@@ -418,7 +432,7 @@ export default function App() {
       };
       setGroups((prev) => [...prev, newGrp]);
       setSelection({ type: 'group', id: newGrp.id });
-      showToast(`'${newGrp.name}' 리스트 그룹이 생성되었습니다.`);
+      showToast(t("'{0}' 리스트 그룹이 생성되었습니다.", newGrp.name));
     } else {
       const newPl: Playlist = {
         id: `pl-${now}`,
@@ -430,7 +444,7 @@ export default function App() {
       };
       setPlaylists((prev) => [...prev, newPl]);
       setSelection({ type: 'playlist', id: newPl.id });
-      showToast(`'${newPl.name}' 플레이리스트가 생성되었습니다.`);
+      showToast(t("'{0}' 플레이리스트가 생성되었습니다.", newPl.name));
     }
     setActiveView('library');
   };
@@ -470,7 +484,7 @@ export default function App() {
     );
     const targetPl = playlists.find((p) => p.id === playlistId);
     if (targetPl) {
-      showToast(`'${targetPl.name}'에 곡을 추가했습니다.`);
+      showToast(t("'{0}'에 곡을 추가했습니다.", targetPl.name));
     }
   };
 
@@ -482,7 +496,7 @@ export default function App() {
           : pl
       )
     );
-    showToast('플레이리스트에서 음원을 제거했습니다.');
+    showToast(t("플레이리스트에서 음원을 제거했습니다."));
   };
 
   const handleDeleteTrack = (trackId: string) => {
@@ -516,7 +530,7 @@ export default function App() {
     }
 
     showToast(
-      target ? `'${target.title}' 음원을 삭제했습니다.` : '음원을 삭제했습니다.'
+      target ? t("'{0}' 음원을 삭제했습니다.", target.title) : t("음원을 삭제했습니다.")
     );
   };
 
@@ -525,9 +539,9 @@ export default function App() {
     try {
       localStorage.setItem('klangdeck_lyrics', JSON.stringify(updated));
       setSavedLyrics(updated);
-      showToast('가사가 저장되었습니다.');
+      showToast(t("가사가 저장되었습니다."));
     } catch {
-      showToast('가사를 저장하지 못했습니다.');
+      showToast(t("가사를 저장하지 못했습니다."));
     }
   };
 
@@ -545,7 +559,7 @@ export default function App() {
     const newPreset: EqPreset = {
       id: `custom-${Date.now()}`,
       name,
-      description: '사용자가 직접 튜닝하여 저장한 EQ 커브',
+      description: t("사용자가 직접 튜닝하여 저장한 EQ 커브"),
       preamp,
       bands: [...bands],
       bassBoost,
@@ -554,16 +568,16 @@ export default function App() {
     };
     setEqPresets((prev) => [...prev, newPreset]);
     setActivePresetId(newPreset.id);
-    showToast(`'${name}' EQ 프리셋을 저장했습니다.`);
+    showToast(t("'{0}' EQ 프리셋을 저장했습니다.", name));
   };
 
   const navItems: { id: ActiveView; label: string }[] = [
-    { id: 'library', label: '라이브러리' },
-    { id: 'now-playing', label: '가사 · 앨범' },
-    { id: 'equalizer', label: '이퀄라이저' },
+    { id: 'library', label: t("라이브러리") },
+    { id: 'now-playing', label: t("가사 · 앨범") },
+    { id: 'equalizer', label: t("이퀄라이저") },
   ];
   if (showHiResSettings) {
-    navItems.push({ id: 'settings', label: '설정' });
+    navItems.push({ id: 'settings', label: t("설정") });
   }
 
   return (
@@ -594,7 +608,7 @@ export default function App() {
       />
 
       {/* Top Navigation Bar (Strict 3-Zone Contract) */}
-      <header className="h-11 shrink-0 px-5 bg-[#15171B] border-b border-white/[0.07] flex items-center justify-between gap-8 select-none">
+      <header className="min-h-11 shrink-0 px-3 sm:px-5 py-1 bg-[#15171B] border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-x-3 gap-y-1 select-none">
         {/* Zone 1: Single text wordmark */}
         <button
           type="button"
@@ -602,11 +616,11 @@ export default function App() {
           className="text-[15px] font-bold tracking-tight text-white whitespace-nowrap shrink-0 flex items-center gap-2 focus:outline-none"
         >
           <span className="w-2 h-2 rounded-xs bg-[#F97316] inline-block" />
-          <span>온음</span>
+          <span>{t("온음")}</span>
         </button>
 
         {/* Zone 2: Clean single-line navigation links */}
-        <nav className="flex items-center gap-6 h-full">
+        <nav className="flex items-center gap-3 sm:gap-5 min-h-8">
           {navItems.map((item) => {
             const active = activeView === item.id;
             return (
@@ -630,14 +644,25 @@ export default function App() {
         </nav>
 
         {/* Zone 3: Primary Action */}
-        <div className="shrink-0">
+        <div className="flex shrink-0 items-center gap-2">
+          <select
+            aria-label={t("언어")}
+            title={t("언어")}
+            value={locale}
+            onChange={(event) => setLocale(event.target.value as typeof locale)}
+            className="rounded-lg border border-white/[0.09] bg-[#22262C] px-2 py-1.5 text-xs text-white"
+          >
+            {Object.entries(LANGUAGES).map(([code, name]) => (
+              <option key={code} value={code} lang={code}>{name}</option>
+            ))}
+          </select>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#22262C] hover:bg-[#2A2F37] border border-white/[0.09] text-[11.5px] font-semibold text-white whitespace-nowrap shrink-0 transition-colors"
           >
             <FolderUp className="w-3.5 h-3.5 text-[#F97316]" />
-            <span>음원 파일 불러오기</span>
+            <span>{t("음원 파일 불러오기")}</span>
           </button>
         </div>
       </header>
@@ -853,7 +878,7 @@ export default function App() {
           <div
             className="fixed inset-0 z-30 bg-[#0B0C0E]/75 backdrop-blur-xs"
             onClick={() => changeWindowMode('full')}
-            title="클릭하여 전체 창으로 복원"
+            title={t("클릭하여 전체 창으로 복원")}
           />
           <MiniPlayerWindow
             track={currentTrack}
@@ -912,12 +937,8 @@ export default function App() {
             <div className="w-14 h-14 mx-auto rounded-2xl bg-[#F97316]/15 flex items-center justify-center">
               <FolderUp className="w-7 h-7 text-[#F97316]" />
             </div>
-            <h3 className="text-lg font-bold text-white">
-              여기에 음악 파일을 놓아 추가하세요
-            </h3>
-            <p className="text-[13px] text-[#9CA3AF]">
-              FLAC, WAV, MP3, M4A, OGG 오디오 파일을 즉시 재생 목록에 등록합니다.
-            </p>
+            <h3 className="text-lg font-bold text-white">{t("여기에 음악 파일을 놓아 추가하세요")}</h3>
+            <p className="text-[13px] text-[#9CA3AF]">{t("FLAC, WAV, MP3, M4A, OGG 오디오 파일을 즉시 재생 목록에 등록합니다.")}</p>
           </div>
         </div>
       )}

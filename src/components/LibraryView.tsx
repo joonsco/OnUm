@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n";
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
@@ -85,6 +86,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   onTriggerFileUpload,
   onOpenCreateModal,
 }) => {
+  const { t, locale } = useI18n();
   const [searchQuery, setSearchQuery] = useState('');
   const [formatFilter, setFormatFilter] = useState<FormatFilter>('ALL');
   const [openMenuTrackId, setOpenMenuTrackId] = useState<string | null>(null);
@@ -160,27 +162,27 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   const contextInfo = useMemo(() => {
     if (selection.type === 'all') {
       return {
-        kicker: '음원 보관함',
-        title: '전체 음원',
-        description: 'Windows 로컬 폴더에서 불러온 파일과 마스터 트랙 전체 목록입니다.',
+        kicker: t("음원 보관함"),
+        title: t("전체 음원"),
+        description: t("Windows 로컬 폴더에서 불러온 파일과 마스터 트랙 전체 목록입니다."),
         resolvedTracks: tracks,
         childPlaylists: [] as Playlist[],
       };
     }
     if (selection.type === 'favorites') {
       return {
-        kicker: '큐레이션',
-        title: '즐겨찾기',
-        description: '하트로 표시한 선호 트랙 모음입니다.',
+        kicker: t("큐레이션"),
+        title: t("즐겨찾기"),
+        description: t("하트로 표시한 선호 트랙 모음입니다."),
         resolvedTracks: tracks.filter((t) => t.isFavorite),
         childPlaylists: [] as Playlist[],
       };
     }
     if (selection.type === 'recent') {
       return {
-        kicker: '재생 기록',
-        title: '최근 재생 및 추가된 음원',
-        description: '최근 감상했거나 라이브러리에 추가된 순서대로 표시합니다.',
+        kicker: t("재생 기록"),
+        title: t("최근 재생 및 추가된 음원"),
+        description: t("최근 감상했거나 라이브러리에 추가된 순서대로 표시합니다."),
         resolvedTracks: [...tracks].sort((a, b) => b.addedAt - a.addedAt),
         childPlaylists: [] as Playlist[],
       };
@@ -194,10 +196,10 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
         .map((id) => trackMap.get(id))
         .filter((t): t is Track => Boolean(t));
       return {
-        kicker: '리스트 그룹',
-        title: grp?.name ?? '리스트 그룹',
+        kicker: t("리스트 그룹"),
+        title: grp?.name ?? t("리스트 그룹"),
         description:
-          grp?.description || '이 리스트 그룹에 포함된 플레이리스트의 음원을 재생합니다.',
+          grp?.description || t("이 리스트 그룹에 포함된 플레이리스트의 음원을 재생합니다."),
         resolvedTracks,
         childPlaylists,
       };
@@ -208,13 +210,13 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       .map((id) => trackMap.get(id))
       .filter((t): t is Track => Boolean(t));
     return {
-      kicker: '플레이리스트',
-      title: pl?.name ?? '플레이리스트',
-      description: pl?.description || '선택한 플레이리스트의 음원 목록입니다.',
+      kicker: t("플레이리스트"),
+      title: pl?.name ?? t("플레이리스트"),
+      description: pl?.description || t("선택한 플레이리스트의 음원 목록입니다."),
       resolvedTracks,
       childPlaylists: [] as Playlist[],
     };
-  }, [selection, tracks, groups, allPlaylists, trackMap]);
+  }, [selection, tracks, groups, allPlaylists, trackMap, t]);
 
   const filteredTracks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -243,25 +245,25 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       if (sortKey === 'duration') {
         return (a.duration - b.duration) * dir;
       }
-      const getVal = (t: Track) => {
+      const getVal = (track: Track) => {
         switch (sortKey) {
           case 'title':
-            return t.title;
+            return track.title;
           case 'artist':
-            return t.artist;
+            return track.artist;
           case 'album':
-            return t.album;
+            return track.album;
           case 'format':
-            return `${t.format} ${t.sampleRate}`;
+            return `${track.format} ${track.sampleRate}`;
           case 'source':
-            return t.sourcePath ?? '기본 마스터 음원';
+            return track.sourcePath ?? t("기본 마스터 음원");
           default:
             return '';
         }
       };
-      return getVal(a).localeCompare(getVal(b), 'ko', { numeric: true }) * dir;
+      return getVal(a).localeCompare(getVal(b), locale, { numeric: true }) * dir;
     });
-  }, [contextInfo.resolvedTracks, searchQuery, formatFilter, sortKey, sortDir]);
+  }, [contextInfo.resolvedTracks, searchQuery, formatFilter, sortKey, sortDir, locale, t]);
 
   const totalDuration = useMemo(
     () => contextInfo.resolvedTracks.reduce((acc, t) => acc + t.duration, 0),
@@ -310,13 +312,13 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                 {contextInfo.description}
               </p>
               <div className="flex items-center gap-1.5 text-[11px] text-[#7B8290] font-mono tabular-nums pt-0.5 leading-tight">
-                <span>{contextInfo.resolvedTracks.length}곡</span>
+                <span>{t("{0}곡", contextInfo.resolvedTracks.length)}</span>
                 <span aria-hidden="true">·</span>
-                <span>{formatTotalDuration(totalDuration)}</span>
+                <span>{formatTotalDuration(totalDuration, t)}</span>
                 {contextInfo.childPlaylists.length > 0 && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span>플레이리스트 {contextInfo.childPlaylists.length}개</span>
+                    <span>{t("플레이리스트 {0}개", contextInfo.childPlaylists.length)}</span>
                   </>
                 )}
               </div>
@@ -331,7 +333,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#F97316] hover:bg-[#EA580C] disabled:opacity-40 disabled:pointer-events-none text-white text-[12px] font-semibold transition-colors whitespace-nowrap"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>전체 재생</span>
+              <span>{t("전체 재생")}</span>
             </button>
             <button
               type="button"
@@ -340,7 +342,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#22262C] hover:bg-[#2A2F37] border border-white/[0.08] disabled:opacity-40 disabled:pointer-events-none text-[#E5E7EB] text-[12px] font-medium transition-colors whitespace-nowrap"
             >
               <Shuffle className="w-3.5 h-3.5 text-[#F97316]" />
-              <span>셔플</span>
+              <span>{t("셔플")}</span>
             </button>
             <button
               type="button"
@@ -348,7 +350,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#22262C] hover:bg-[#2A2F37] border border-white/[0.08] text-[#E5E7EB] text-[12px] font-medium transition-colors whitespace-nowrap"
             >
               <FolderOpen className="w-3.5 h-3.5 text-[#9CA3AF]" />
-              <span>파일 추가</span>
+              <span>{t("파일 추가")}</span>
             </button>
           </div>
         </div>
@@ -376,7 +378,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-white/[0.15] hover:border-[#F97316]/60 text-[12px] font-medium text-[#9CA3AF] hover:text-[#F97316] whitespace-nowrap shrink-0 transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>플레이리스트 추가</span>
+              <span>{t("플레이리스트 추가")}</span>
             </button>
           </div>
         )}
@@ -387,11 +389,11 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
         <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#1C1F24] border border-white/[0.06]">
           {(
             [
-              { key: 'ALL', label: '전체' },
+              { key: 'ALL', label: t("전체") },
               { key: 'FLAC', label: 'FLAC' },
               { key: 'WAV', label: 'WAV' },
               { key: 'MP3', label: 'MP3' },
-              { key: 'LOCAL', label: '내 컴퓨터 파일' },
+              { key: 'LOCAL', label: t("내 컴퓨터 파일") },
             ] as { key: FormatFilter; label: string }[]
           ).map((tab) => (
             <button
@@ -416,7 +418,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="제목, 아티스트, 앨범 검색..."
+              placeholder={t("제목, 아티스트, 앨범 검색...")}
               className="w-full pl-8 pr-3 py-1 rounded-lg bg-[#1C1F24] border border-white/[0.07] text-[12px] text-white placeholder-[#6E7685] focus:outline-none focus:border-[#F97316]/70 transition-colors"
             />
           </div>
@@ -434,10 +436,10 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                   ? 'bg-[#262A32] border-[#F97316]/60 text-white'
                   : 'bg-[#1C1F24] border-white/[0.07] text-[#A1A7B3] hover:text-white'
               }`}
-              title="표시할 컬럼 선택"
+              title={t("표시할 컬럼 선택")}
             >
               <Columns3 className="w-3.5 h-3.5 text-[#F97316]" />
-              <span>컬럼 표시</span>
+              <span>{t("컬럼 표시")}</span>
             </button>
 
             {showColumnMenu && (
@@ -445,17 +447,15 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                 onClick={(e) => e.stopPropagation()}
                 className="absolute right-0 top-9 z-30 w-44 py-2 px-2 rounded-lg bg-[#1E2228] border border-white/[0.12] shadow-xl space-y-1"
               >
-                <div className="px-2 pb-1 text-[10.5px] font-medium text-[#7B8290] border-b border-white/[0.06]">
-                  표시할 컬럼 선택
-                </div>
+                <div className="px-2 pb-1 text-[10.5px] font-medium text-[#7B8290] border-b border-white/[0.06]">{t("표시할 컬럼 선택")}</div>
                 {(
                   [
-                    { key: 'index', label: '번호 (#)' },
-                    { key: 'artist', label: '아티스트' },
-                    { key: 'album', label: '앨범' },
-                    { key: 'format', label: '포맷 · 음질' },
-                    { key: 'source', label: '저장 경로' },
-                    { key: 'duration', label: '재생 시간' },
+                    { key: 'index', label: t("번호 (#)") },
+                    { key: 'artist', label: t("아티스트") },
+                    { key: 'album', label: t("앨범") },
+                    { key: 'format', label: t("포맷 · 음질") },
+                    { key: 'source', label: t("저장 경로") },
+                    { key: 'duration', label: t("재생 시간") },
                   ] as { key: keyof VisibleColumns; label: string }[]
                 ).map((col) => (
                   <label
@@ -484,19 +484,13 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
             <div className="w-12 h-12 rounded-xl bg-[#1C1F24] border border-white/[0.07] flex items-center justify-center mb-3">
               <FileAudio className="w-6 h-6 text-[#F97316]" />
             </div>
-            <p className="text-[15px] font-semibold text-white mb-1">
-              표시할 음원이 없습니다
-            </p>
-            <p className="text-[13px] text-[#8C93A1] mb-4 max-w-md">
-              Windows 탐색기에서 MP3, FLAC, WAV 파일을 이 창으로 드래그하거나 파일 추가 버튼을 눌러 바로 감상해보세요.
-            </p>
+            <p className="text-[15px] font-semibold text-white mb-1">{t("표시할 음원이 없습니다")}</p>
+            <p className="text-[13px] text-[#8C93A1] mb-4 max-w-md">{t("Windows 탐색기에서 MP3, FLAC, WAV 파일을 이 창으로 드래그하거나 파일 추가 버튼을 눌러 바로 감상해보세요.")}</p>
             <button
               type="button"
               onClick={onTriggerFileUpload}
               className="px-4 py-2 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white text-[13px] font-semibold transition-colors"
-            >
-              음원 파일 불러오기
-            </button>
+            >{t("음원 파일 불러오기")}</button>
           </div>
         ) : (
           <table className="w-full border-collapse text-left">
@@ -507,7 +501,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleToggleSort('default')}
-                      title="기본 순서로 정렬"
+                      title={t("기본 순서로 정렬")}
                       className={`hover:text-white transition-colors ${
                         sortKey === 'default' ? 'text-[#F97316]' : ''
                       }`}
@@ -522,7 +516,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                     onClick={() => handleToggleSort('title')}
                     className="group/th inline-flex items-center gap-1 hover:text-white transition-colors"
                   >
-                    <span className={sortKey === 'title' ? 'text-white' : ''}>제목</span>
+                    <span className={sortKey === 'title' ? 'text-white' : ''}>{t("제목")}</span>
                     {renderSortIcon('title')}
                   </button>
                 </th>
@@ -533,7 +527,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                       onClick={() => handleToggleSort('artist')}
                       className="group/th inline-flex items-center gap-1 hover:text-white transition-colors"
                     >
-                      <span className={sortKey === 'artist' ? 'text-white' : ''}>아티스트</span>
+                      <span className={sortKey === 'artist' ? 'text-white' : ''}>{t("아티스트")}</span>
                       {renderSortIcon('artist')}
                     </button>
                   </th>
@@ -545,7 +539,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                       onClick={() => handleToggleSort('album')}
                       className="group/th inline-flex items-center gap-1 hover:text-white transition-colors"
                     >
-                      <span className={sortKey === 'album' ? 'text-white' : ''}>앨범</span>
+                      <span className={sortKey === 'album' ? 'text-white' : ''}>{t("앨범")}</span>
                       {renderSortIcon('album')}
                     </button>
                   </th>
@@ -557,7 +551,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                       onClick={() => handleToggleSort('format')}
                       className="group/th inline-flex items-center gap-1 hover:text-white transition-colors"
                     >
-                      <span className={sortKey === 'format' ? 'text-white' : ''}>포맷 · 음질</span>
+                      <span className={sortKey === 'format' ? 'text-white' : ''}>{t("포맷 · 음질")}</span>
                       {renderSortIcon('format')}
                     </button>
                   </th>
@@ -569,7 +563,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                       onClick={() => handleToggleSort('source')}
                       className="group/th inline-flex items-center gap-1 hover:text-white transition-colors"
                     >
-                      <span className={sortKey === 'source' ? 'text-white' : ''}>저장 경로</span>
+                      <span className={sortKey === 'source' ? 'text-white' : ''}>{t("저장 경로")}</span>
                       {renderSortIcon('source')}
                     </button>
                   </th>
@@ -582,11 +576,11 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                       className="group/th inline-flex items-center justify-end gap-1 hover:text-white transition-colors ml-auto"
                     >
                       {renderSortIcon('duration')}
-                      <span className={sortKey === 'duration' ? 'text-white' : ''}>시간</span>
+                      <span className={sortKey === 'duration' ? 'text-white' : ''}>{t("시간")}</span>
                     </button>
                   </th>
                 )}
-                <th className="py-1.5 pl-2 pr-2 text-right w-24">관리</th>
+                <th className="py-1.5 pl-2 pr-2 text-right w-24">{t("관리")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.04]">
@@ -615,7 +609,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                             }
                           }}
                           className="w-6 h-6 inline-flex items-center justify-center rounded-md text-[#9CA3AF] hover:text-white"
-                          aria-label={isTrackPlaying ? '일시정지' : '재생'}
+                          aria-label={isTrackPlaying ? t("일시정지") : t("재생")}
                         >
                           {isTrackPlaying ? (
                             <Pause className="w-3 h-3 text-[#F97316] fill-current" />
@@ -701,9 +695,9 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                       <td className="py-1 px-2">
                         <span
                           className="text-[11px] font-mono text-[#7B8290] truncate block max-w-[200px] leading-tight"
-                          title={track.sourcePath ?? '내장 스튜디오 마스터 음원'}
+                          title={track.sourcePath ?? t("내장 스튜디오 마스터 음원")}
                         >
-                          {track.sourcePath ?? '내장 마스터 음원'}
+                          {track.sourcePath ?? t("내장 마스터 음원")}
                         </span>
                       </td>
                     )}
@@ -722,7 +716,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                             e.stopPropagation();
                             onToggleFavorite(track.id);
                           }}
-                          title="즐겨찾기 토글"
+                          title={t("즐겨찾기 토글")}
                           className={`p-1 rounded transition-colors ${
                             track.isFavorite
                               ? 'text-[#F97316]'
@@ -744,7 +738,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                               openMenuTrackId === track.id ? null : track.id
                             );
                           }}
-                          title="플레이리스트에 추가"
+                          title={t("플레이리스트에 추가")}
                           className="p-1 rounded text-[#6E7685] hover:text-white hover:bg-white/[0.06] transition-colors"
                         >
                           <ListPlus className="w-3.5 h-3.5" />
@@ -762,13 +756,13 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                           }}
                           title={
                             selection.type === 'playlist'
-                              ? '이 플레이리스트에서 제거'
-                              : '음원 삭제'
+                              ? t("이 플레이리스트에서 제거")
+                              : t("음원 삭제")
                           }
                           aria-label={
                             selection.type === 'playlist'
-                              ? '이 플레이리스트에서 제거'
-                              : '음원 삭제'
+                              ? t("이 플레이리스트에서 제거")
+                              : t("음원 삭제")
                           }
                           className="p-1 rounded text-[#6E7685] hover:text-red-400 hover:bg-white/[0.06] transition-colors"
                         >
@@ -781,13 +775,9 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                           className="absolute right-3 top-10 z-30 w-52 py-1.5 rounded-lg bg-[#1E2228] border border-white/[0.12] shadow-xl text-left"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <div className="px-3 py-1 text-[11px] font-medium text-[#7B8290]">
-                            플레이리스트에 추가
-                          </div>
+                          <div className="px-3 py-1 text-[11px] font-medium text-[#7B8290]">{t("플레이리스트에 추가")}</div>
                           {allPlaylists.length === 0 ? (
-                            <div className="px-3 py-2 text-[12px] text-[#8C93A1]">
-                              생성된 플레이리스트가 없습니다
-                            </div>
+                            <div className="px-3 py-2 text-[12px] text-[#8C93A1]">{t("생성된 플레이리스트가 없습니다")}</div>
                           ) : (
                             allPlaylists.map((pl) => {
                               const exists = pl.trackIds.includes(track.id);
@@ -803,9 +793,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                                 >
                                   <span className="truncate">{pl.name}</span>
                                   {exists && (
-                                    <span className="text-[10px] text-[#F97316] shrink-0 ml-2">
-                                      추가됨
-                                    </span>
+                                    <span className="text-[10px] text-[#F97316] shrink-0 ml-2">{t("추가됨")}</span>
                                   )}
                                 </button>
                               );
