@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n";
 import React from 'react';
 import {
   ChevronDown,
@@ -44,6 +45,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onDeleteGroup,
   onDeletePlaylist,
 }) => {
+  const { t } = useI18n();
   const isSelected = (type: LibrarySelection['type'], id?: string) => {
     if (selection.type !== type) return false;
     if ('id' in selection) return selection.id === id;
@@ -87,7 +89,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               e.stopPropagation();
               onDeletePlaylist(pl.id);
             }}
-            title="플레이리스트 삭제"
+            title={t("플레이리스트 삭제")}
             className="hidden group-hover:flex p-0.5 rounded text-[#6E7685] hover:text-red-400 hover:bg-white/[0.06] transition-colors"
           >
             <Trash2 className="w-3 h-3" />
@@ -101,9 +103,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside className="w-[244px] shrink-0 bg-[#16181C] border-r border-white/[0.07] flex flex-col h-full select-none">
       {/* Quick Library Section */}
       <div className="px-2 pt-2 pb-1.5 border-b border-white/[0.06]">
-        <div className="px-2 pb-1 text-[10px] font-medium text-[#7B8290]">
-          음원 보관함
-        </div>
+        <div className="px-2 pb-1 text-[10px] font-medium text-[#7B8290]">{t("음원 보관함")}</div>
         <div className="space-y-0">
           <button
             type="button"
@@ -120,7 +120,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   isSelected('all') ? 'text-[#F97316]' : 'text-[#8C93A1]'
                 }`}
               />
-              <span>전체 음원</span>
+              <span>{t("전체 음원")}</span>
             </span>
             <span className="text-[10px] font-mono tabular-nums text-[#7B8290]">
               {totalTracksCount}
@@ -142,7 +142,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   isSelected('recent') ? 'text-[#F97316]' : 'text-[#8C93A1]'
                 }`}
               />
-              <span>최근 재생</span>
+              <span>{t("최근 재생")}</span>
             </span>
             <span className="text-[10px] font-mono tabular-nums text-[#7B8290]">
               {recentCount}
@@ -164,7 +164,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   isSelected('favorites') ? 'text-[#F97316]' : 'text-[#8C93A1]'
                 }`}
               />
-              <span>즐겨찾기</span>
+              <span>{t("즐겨찾기")}</span>
             </span>
             <span className="text-[10px] font-mono tabular-nums text-[#7B8290]">
               {favoritesCount}
@@ -178,28 +178,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Creation Action Strip */}
         <div>
           <div className="flex items-center justify-between px-2 pb-1">
-            <span className="text-[10px] font-medium text-[#7B8290]">
-              리스트 그룹 · 플레이리스트
-            </span>
+            <span className="text-[10px] font-medium text-[#7B8290]">{t("리스트 그룹 · 플레이리스트")}</span>
           </div>
           <div className="grid grid-cols-2 gap-1.5 px-0.5 mb-1.5">
             <button
               type="button"
               onClick={() => onOpenCreateModal('group')}
               className="flex items-center justify-center gap-1 py-1 px-2 rounded bg-[#1E2126] hover:bg-[#272B32] border border-white/[0.06] text-[10.5px] font-medium text-[#D1D5DB] hover:text-white transition-colors whitespace-nowrap"
-              title="새 리스트 그룹 만들기"
+              title={t("새 리스트 그룹 만들기")}
             >
               <FolderPlus className="w-3 h-3 text-[#F97316]" />
-              <span>리스트 그룹</span>
+              <span>{t("리스트 그룹")}</span>
             </button>
             <button
               type="button"
               onClick={() => onOpenCreateModal('playlist')}
               className="flex items-center justify-center gap-1 py-1 px-2 rounded bg-[#1E2126] hover:bg-[#272B32] border border-white/[0.06] text-[10.5px] font-medium text-[#D1D5DB] hover:text-white transition-colors whitespace-nowrap"
-              title="새 플레이리스트 만들기"
+              title={t("새 플레이리스트 만들기")}
             >
               <Plus className="w-3 h-3 text-[#F97316]" />
-              <span>플레이리스트</span>
+              <span>{t("플레이리스트")}</span>
             </button>
           </div>
 
@@ -224,7 +222,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         type="button"
                         onClick={() => onToggleGroup(grp.id)}
                         className="p-0.5 text-[#7B8290] hover:text-white rounded"
-                        aria-label="리스트 그룹 접기/펼치기"
+                        aria-label={t("리스트 그룹 접기/펼치기")}
                       >
                         {expanded ? (
                           <ChevronDown className="w-3 h-3" />
@@ -254,7 +252,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           e.stopPropagation();
                           onOpenCreateModal('playlist', grp.id);
                         }}
-                        title="그룹 안에 플레이리스트 추가"
+                        title={t("그룹 안에 플레이리스트 추가")}
                         className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-[#8C93A1] hover:text-[#F97316] hover:bg-white/[0.06]"
                       >
                         <Plus className="w-3 h-3" />
@@ -265,7 +263,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           e.stopPropagation();
                           onDeleteGroup(grp.id);
                         }}
-                        title="리스트 그룹 삭제"
+                        title={t("리스트 그룹 삭제")}
                         className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-[#8C93A1] hover:text-red-400 hover:bg-white/[0.06]"
                       >
                         <Trash2 className="w-3 h-3" />
@@ -277,9 +275,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <div className="space-y-0">
                       {groupPlaylists.map((pl) => renderPlaylistRow(pl, 1))}
                       {groupPlaylists.length === 0 && (
-                        <div className="pl-7 py-0.5 text-[10.5px] text-[#6E7685]">
-                          비어 있는 그룹
-                        </div>
+                        <div className="pl-7 py-0.5 text-[10.5px] text-[#6E7685]">{t("비어 있는 그룹")}</div>
                       )}
                     </div>
                   )}
@@ -290,9 +286,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {/* Root Playlists */}
             {rootPlaylists.length > 0 && (
               <div className="pt-1 border-t border-white/[0.05] space-y-0">
-                <div className="px-2 pb-0.5 text-[10px] font-medium text-[#6E7685]">
-                  개별 플레이리스트
-                </div>
+                <div className="px-2 pb-0.5 text-[10px] font-medium text-[#6E7685]">{t("개별 플레이리스트")}</div>
                 {rootPlaylists.map((pl) => renderPlaylistRow(pl, 0))}
               </div>
             )}

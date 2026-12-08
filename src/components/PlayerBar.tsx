@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n";
 import React from 'react';
 import {
   Heart,
@@ -73,6 +74,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
   onOpenMiniWindow,
   onMinimizeToTray,
 }) => {
+  const { t } = useI18n();
   const duration = track?.duration ?? 0;
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
   const displayVolPct = isMuted ? 0 : Math.round(volume * 100);
@@ -87,7 +89,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
               type="button"
               onClick={onOpenNowPlaying}
               className="shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316]"
-              title="앨범 자켓 및 가사 크게 보기"
+              title={t("앨범 자켓 및 가사 크게 보기")}
             >
               <AlbumArtwork
                 src={track.coverUrl}
@@ -120,7 +122,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
                   ? 'text-[#F97316]'
                   : 'text-[#6E7685] hover:text-white'
               }`}
-              title="즐겨찾기"
+              title={t("즐겨찾기")}
             >
               <Heart
                 className={`w-3.5 h-3.5 ${track.isFavorite ? 'fill-current' : ''}`}
@@ -128,7 +130,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             </button>
           </>
         ) : (
-          <div className="text-[11.5px] text-[#6E7685]">선택된 트랙 없음</div>
+          <div className="text-[11.5px] text-[#6E7685]">{t("선택된 트랙 없음")}</div>
         )}
       </div>
 
@@ -138,7 +140,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
           <button
             type="button"
             onClick={onToggleShuffle}
-            title="셔플 재생"
+            title={t("셔플 재생")}
             className={`p-1.5 rounded-lg transition-colors ${
               isShuffle
                 ? 'text-[#F97316] bg-[#F97316]/10'
@@ -151,7 +153,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
           <button
             type="button"
             onClick={onPrev}
-            title="이전 곡"
+            title={t("이전 곡")}
             className="p-1.5 rounded-lg text-[#CBD0D9] hover:text-white hover:bg-white/[0.05] transition-colors"
           >
             <SkipBack className="w-3.5 h-3.5 fill-current" />
@@ -162,7 +164,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             type="button"
             onClick={onTogglePlayPause}
             disabled={!track}
-            title={playbackStatus === 'playing' ? '일시정지 (멈춤)' : '재생'}
+            title={playbackStatus === 'playing' ? t("일시정지 (멈춤)") : t("재생")}
             className="w-8 h-8 rounded-full bg-[#F97316] hover:bg-[#EA580C] disabled:opacity-40 text-white flex items-center justify-center shadow-lg shadow-[#F97316]/20 transition-all active:scale-95"
           >
             {playbackStatus === 'playing' ? (
@@ -177,7 +179,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             type="button"
             onClick={onStop}
             disabled={!track}
-            title="정지 (재생 중단 및 처음 위치로)"
+            title={t("정지 (재생 중단 및 처음 위치로)")}
             className="w-8 h-8 rounded-lg bg-[#23272E] hover:bg-[#2C313A] disabled:opacity-40 border border-white/[0.08] text-[#E5E7EB] hover:text-white flex items-center justify-center transition-colors"
           >
             <Square className="w-3 h-3 fill-current" />
@@ -186,7 +188,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
           <button
             type="button"
             onClick={onNext}
-            title="다음 곡"
+            title={t("다음 곡")}
             className="p-2 rounded-lg text-[#CBD0D9] hover:text-white hover:bg-white/[0.05] transition-colors"
           >
             <SkipForward className="w-4 h-4 fill-current" />
@@ -197,10 +199,10 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             onClick={onCycleRepeat}
             title={
               repeatMode === 'off'
-                ? '반복 끄기'
+                ? t("반복 끄기")
                 : repeatMode === 'all'
-                ? '전체 반복'
-                : '한 곡 반복'
+                ? t("전체 반복")
+                : t("한 곡 반복")
             }
             className={`p-2 rounded-lg transition-colors ${
               repeatMode !== 'off'
@@ -239,7 +241,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
               step={0.5}
               value={Math.min(currentTime, duration || 100)}
               onChange={(e) => onSeek(parseFloat(e.target.value))}
-              aria-label="재생 위치 탐색"
+              aria-label={t("재생 위치 탐색")}
               className="studio-slider absolute inset-0 w-full opacity-0 cursor-pointer"
             />
           </div>
@@ -259,7 +261,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
               ? 'bg-[#F97316]/12 border-[#F97316]/40 text-[#FDBA74]'
               : 'bg-[#202329] border-white/[0.07] text-[#8C93A1] hover:text-white'
           }`}
-          title="이퀄라이저 콘솔 열기"
+          title={t("이퀄라이저 콘솔 열기")}
         >
           <Sliders className="w-3.5 h-3.5" />
           <span>EQ {eqEnabled ? 'ON' : 'OFF'}</span>
@@ -273,7 +275,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
               ? 'bg-[#252931] border-white/[0.12] text-[#F97316]'
               : 'bg-[#1E2126] border-white/[0.06] text-[#8C93A1] hover:text-white'
           }`}
-          title="우측 가사 · 앨범 패널 접기/펼치기"
+          title={t("우측 가사 · 앨범 패널 접기/펼치기")}
         >
           <PanelRight className="w-4 h-4" />
         </button>
@@ -282,7 +284,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
           type="button"
           onClick={onOpenMiniWindow}
           className="p-2 rounded-lg bg-[#1E2126] border border-white/[0.06] text-[#8C93A1] hover:text-[#F97316] hover:border-white/[0.12] transition-colors"
-          title="미니 윈도우 모드 전환"
+          title={t("미니 윈도우 모드 전환")}
         >
           <PictureInPicture2 className="w-4 h-4" />
         </button>
@@ -291,7 +293,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
           type="button"
           onClick={onMinimizeToTray}
           className="p-2 rounded-lg bg-[#1E2126] border border-white/[0.06] text-[#8C93A1] hover:text-white hover:border-white/[0.12] transition-colors"
-          title="우측 하단 트레이로 최소화"
+          title={t("우측 하단 트레이로 최소화")}
         >
           <Minimize2 className="w-4 h-4" />
         </button>
@@ -300,7 +302,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
           <button
             type="button"
             onClick={onToggleMute}
-            title={isMuted ? '음소거 해제' : '음소거'}
+            title={isMuted ? t("음소거 해제") : t("음소거")}
             className="text-[#9CA3AF] hover:text-white transition-colors shrink-0"
           >
             {isMuted || volume === 0 ? (
@@ -324,7 +326,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
               step={0.01}
               value={isMuted ? 0 : volume}
               onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
-              aria-label="마스터 볼륨"
+              aria-label={t("마스터 볼륨")}
               className="studio-slider absolute inset-0 w-full opacity-0 cursor-pointer"
             />
           </div>

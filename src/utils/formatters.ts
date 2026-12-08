@@ -1,3 +1,4 @@
+import type { Translate } from '../i18n';
 import { LyricLine, Track } from '../types/music';
 
 export function formatTime(seconds: number): string {
@@ -8,15 +9,15 @@ export function formatTime(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
-export function formatTotalDuration(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds <= 0) return '0분';
+export function formatTotalDuration(seconds: number, t: Translate): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return t("0분");
   const totalMins = Math.floor(seconds / 60);
   const hours = Math.floor(totalMins / 60);
   const mins = totalMins % 60;
   if (hours > 0) {
-    return `${hours}시간 ${mins}분`;
+    return t("{0}시간 {1}분", hours, mins);
   }
-  return `${totalMins}분 ${Math.floor(seconds % 60)}초`;
+  return t("{0}분 {1}초", totalMins, Math.floor(seconds % 60));
 }
 
 export function parseLyricsText(raw: string, fallbackDuration = 180): LyricLine[] {

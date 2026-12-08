@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -48,6 +49,7 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
   onUpdateLyrics,
   onOpenEq,
 }) => {
+  const { t } = useI18n();
   const [isEditingLyrics, setIsEditingLyrics] = useState(false);
   const [draftLyrics, setDraftLyrics] = useState('');
   const activeLineRef = useRef<HTMLButtonElement | null>(null);
@@ -83,9 +85,7 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
 
   if (!track) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-[#121417] text-[#7B8290] text-[14px] p-6 text-center">
-        재생 중인 음원이 없습니다. 라이브러리에서 곡을 선택해 주세요.
-      </div>
+      <div className="flex-1 flex items-center justify-center bg-[#121417] text-[#7B8290] text-[14px] p-6 text-center">{t("재생 중인 음원이 없습니다. 라이브러리에서 곡을 선택해 주세요.")}</div>
     );
   }
 
@@ -100,9 +100,7 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
       <aside className="w-[290px] shrink-0 bg-[#15171B] border-l border-white/[0.07] flex flex-col h-full overflow-hidden">
         <div className="p-4 border-b border-white/[0.06] space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-[#8C93A1]">
-              현재 재생 중
-            </span>
+            <span className="text-[11px] font-medium text-[#8C93A1]">{t("현재 재생 중")}</span>
             <button
               type="button"
               onClick={() => onToggleFavorite(track.id)}
@@ -111,7 +109,7 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
                   ? 'text-[#F97316]'
                   : 'text-[#6E7685] hover:text-white'
               }`}
-              title="즐겨찾기"
+              title={t("즐겨찾기")}
             >
               <Heart
                 className={`w-3.5 h-3.5 ${track.isFavorite ? 'fill-current' : ''}`}
@@ -152,9 +150,7 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
 
         <div className="flex-1 flex flex-col min-h-0">
           <div className="px-4 py-2 border-b border-white/[0.05] flex items-center justify-between">
-            <span className="text-[11px] font-medium text-[#9CA3AF]">
-              실시간 가사
-            </span>
+            <span className="text-[11px] font-medium text-[#9CA3AF]">{t("실시간 가사")}</span>
             <button
               type="button"
               onClick={() => {
@@ -164,7 +160,7 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
               className="text-[11px] text-[#8C93A1] hover:text-[#F97316] flex items-center gap-1 transition-colors"
             >
               <Edit3 className="w-3 h-3" />
-              <span>{isEditingLyrics ? '취소' : '편집'}</span>
+              <span>{isEditingLyrics ? t("취소") : t("편집")}</span>
             </button>
           </div>
 
@@ -173,7 +169,7 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
               <textarea
                 value={draftLyrics}
                 onChange={(e) => setDraftLyrics(e.target.value)}
-                placeholder="[00:12] 가사를 입력하거나 LRC 포맷을 붙여넣으세요..."
+                placeholder={t("[00:12] 가사를 입력하거나 LRC 포맷을 붙여넣으세요...")}
                 className="flex-1 w-full p-3 rounded-lg bg-[#101214] border border-white/[0.1] text-[12px] text-[#E5E7EB] leading-relaxed resize-none focus:outline-none focus:border-[#F97316]"
               />
               <button
@@ -182,23 +178,19 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
                 className="w-full py-2 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white text-[12px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
               >
                 <Check className="w-3.5 h-3.5" />
-                <span>가사 저장</span>
+                <span>{t("가사 저장")}</span>
               </button>
             </div>
           ) : (
             <div className="flex-1 overflow-y-auto px-4 py-3 space-y-1.5">
               {track.lyrics.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center py-6">
-                  <p className="text-[11.5px] text-[#6E7685] mb-2">
-                    등록된 가사가 없습니다
-                  </p>
+                  <p className="text-[11.5px] text-[#6E7685] mb-2">{t("등록된 가사가 없습니다")}</p>
                   <button
                     type="button"
                     onClick={() => setIsEditingLyrics(true)}
                     className="text-[11.5px] font-medium text-[#F97316] hover:underline"
-                  >
-                    직접 가사 추가하기
-                  </button>
+                  >{t("직접 가사 추가하기")}</button>
                 </div>
               ) : (
                 track.lyrics.map((line, i) => {
@@ -263,7 +255,7 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
                       ? 'text-[#F97316] bg-[#F97316]/10 border-[#F97316]/30'
                       : 'text-[#8C93A1] hover:text-white bg-[#1E2126]'
                   }`}
-                  title="즐겨찾기"
+                  title={t("즐겨찾기")}
                 >
                   <Heart
                     className={`w-4 h-4 ${track.isFavorite ? 'fill-current' : ''}`}
@@ -298,7 +290,7 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
                   type="button"
                   onClick={onPrev}
                   className="p-2.5 rounded-lg bg-[#202329] hover:bg-[#2A2E36] text-[#D1D5DB] hover:text-white transition-colors"
-                  title="이전 곡"
+                  title={t("이전 곡")}
                 >
                   <SkipBack className="w-4 h-4" />
                 </button>
@@ -310,12 +302,12 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
                   {playbackStatus === 'playing' ? (
                     <>
                       <Pause className="w-4 h-4 fill-current" />
-                      <span>일시정지</span>
+                      <span>{t("일시정지")}</span>
                     </>
                   ) : (
                     <>
                       <Play className="w-4 h-4 fill-current" />
-                      <span>재생</span>
+                      <span>{t("재생")}</span>
                     </>
                   )}
                 </button>
@@ -323,7 +315,7 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
                   type="button"
                   onClick={onStop}
                   className="p-2.5 rounded-lg bg-[#202329] hover:bg-[#2A2E36] text-[#D1D5DB] hover:text-white transition-colors"
-                  title="정지 (0:00으로 되돌리기)"
+                  title={t("정지 (0:00으로 되돌리기)")}
                 >
                   <Square className="w-4 h-4 fill-current" />
                 </button>
@@ -331,7 +323,7 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
                   type="button"
                   onClick={onNext}
                   className="p-2.5 rounded-lg bg-[#202329] hover:bg-[#2A2E36] text-[#D1D5DB] hover:text-white transition-colors"
-                  title="다음 곡"
+                  title={t("다음 곡")}
                 >
                   <SkipForward className="w-4 h-4" />
                 </button>
@@ -344,7 +336,7 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
                   className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#202329] hover:bg-[#2A2E36] border border-white/[0.07] text-[12px] font-medium text-[#CBD0D9] hover:text-white transition-colors"
                 >
                   <Sliders className="w-3.5 h-3.5 text-[#F97316]" />
-                  <span>EQ 조절</span>
+                  <span>{t("EQ 조절")}</span>
                 </button>
               )}
             </div>
@@ -355,12 +347,8 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
         <div className="lg:col-span-7 bg-[#17191D] border border-white/[0.07] rounded-2xl p-6 flex flex-col min-h-[540px] max-h-[680px]">
           <div className="flex items-center justify-between pb-4 border-b border-white/[0.06]">
             <div>
-              <h3 className="text-[16px] font-semibold text-white">
-                싱크 가사 (Lyrics)
-              </h3>
-              <p className="text-[12px] text-[#8C93A1] mt-0.5">
-                가사 줄을 클릭하면 해당 재생 구간으로 바로 이동합니다.
-              </p>
+              <h3 className="text-[16px] font-semibold text-white">{t("싱크 가사 (Lyrics)")}</h3>
+              <p className="text-[12px] text-[#8C93A1] mt-0.5">{t("가사 줄을 클릭하면 해당 재생 구간으로 바로 이동합니다.")}</p>
             </div>
             <button
               type="button"
@@ -371,7 +359,7 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#202329] hover:bg-[#2A2E36] border border-white/[0.07] text-[12px] font-medium text-[#D1D5DB] hover:text-white transition-colors"
             >
               <Edit3 className="w-3.5 h-3.5 text-[#F97316]" />
-              <span>{isEditingLyrics ? '편집 닫기' : '가사 / LRC 편집'}</span>
+              <span>{isEditingLyrics ? t("편집 닫기") : t("가사 / LRC 편집")}</span>
             </button>
           </div>
 
@@ -380,20 +368,18 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
               <textarea
                 value={draftLyrics}
                 onChange={(e) => setDraftLyrics(e.target.value)}
-                placeholder="[00:10] 첫 번째 가사 줄&#10;[00:18] 두 번째 가사 줄"
+                placeholder={t("[00:10] 첫 번째 가사 줄&#10;[00:18] 두 번째 가사 줄")}
                 className="flex-1 w-full p-4 rounded-xl bg-[#111316] border border-white/[0.1] text-[14px] font-mono text-[#E5E7EB] leading-relaxed resize-none focus:outline-none focus:border-[#F97316]"
               />
               <div className="flex items-center justify-between">
-                <span className="text-[12px] text-[#7B8290]">
-                  [mm:ss] LRC 타임스탬프 또는 일반 텍스트를 모두 지원합니다.
-                </span>
+                <span className="text-[12px] text-[#7B8290]">{t("[mm:ss] LRC 타임스탬프 또는 일반 텍스트를 모두 지원합니다.")}</span>
                 <button
                   type="button"
                   onClick={handleSaveLyrics}
                   className="px-4 py-2 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white text-[13px] font-semibold flex items-center gap-1.5 transition-colors"
                 >
                   <Check className="w-4 h-4" />
-                  <span>가사 저장</span>
+                  <span>{t("가사 저장")}</span>
                 </button>
               </div>
             </div>
@@ -401,16 +387,12 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
             <div className="flex-1 overflow-y-auto py-4 pr-2 space-y-1.5">
               {track.lyrics.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center">
-                  <p className="text-[13px] text-[#8C93A1] mb-3">
-                    이 음원에 등록된 가사가 아직 없습니다.
-                  </p>
+                  <p className="text-[13px] text-[#8C93A1] mb-3">{t("이 음원에 등록된 가사가 아직 없습니다.")}</p>
                   <button
                     type="button"
                     onClick={() => setIsEditingLyrics(true)}
                     className="px-3.5 py-1.5 rounded-lg bg-[#22262C] hover:bg-[#2B3038] border border-white/[0.08] text-[12px] font-medium text-[#F97316] transition-colors"
-                  >
-                    가사 입력하기
-                  </button>
+                  >{t("가사 입력하기")}</button>
                 </div>
               ) : (
                 track.lyrics.map((line, idx) => {

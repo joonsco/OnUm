@@ -6,6 +6,16 @@ let mainWindow = null;
 let tray = null;
 let isQuitting = false;
 let currentMode = 'full';
+let locale = 'ko';
+
+const catalogs = {
+  ko: {},
+  en: require('./locales/en.json'),
+  ja: require('./locales/ja.json'),
+  fr: require('./locales/fr.json'),
+};
+const appTitle = '온음 — 가볍고 편한 음악 플레이어';
+const t = (source) => catalogs[locale][source] ?? source;
 
 const APP_URL = 'onum://app/';
 const distDir = path.join(__dirname, '..', 'dist');
@@ -141,7 +151,7 @@ async function createWindow() {
     minWidth: 1024,
     minHeight: 680,
     backgroundColor: '#111214',
-    title: '온음 — 가볍고 편한 음악 플레이어',
+    title: t(appTitle),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -161,27 +171,27 @@ async function createWindow() {
   });
 }
 
-function createTray() {
-  tray = new Tray(createTrayIcon());
-  tray.setToolTip('온음 — 가볍고 편한 음악 플레이어');
+function updateTrayMenu() {
+  if (!tray) return;
+  tray.setToolTip(t(appTitle));
 
   const contextMenu = Menu.buildFromTemplate([
     {
-      label: '전체 창 열기',
+      label: t('전체 창 열기'),
       click: () => applyWindowMode('full'),
     },
     {
-      label: '미니 윈도우 (항상 위)',
+      label: t('미니 윈도우 (항상 위)'),
       click: () => applyWindowMode('mini'),
     },
     { type: 'separator' },
     {
-      label: process.platform === 'darwin' ? '메뉴 막대로 숨기기' : '시스템 트레이로 숨기기',
+      label: t(process.platform === 'darwin' ? '메뉴 막대로 숨기기' : '시스템 트레이로 숨기기'),
       click: () => applyWindowMode('tray'),
     },
     { type: 'separator' },
     {
-      label: '온음 완전 종료',
+      label: t('온음 완전 종료'),
       click: () => {
         isQuitting = true;
         app.quit();
@@ -190,6 +200,11 @@ function createTray() {
   ]);
 
   tray.setContextMenu(contextMenu);
+}
+
+function createTray() {
+  tray = new Tray(createTrayIcon());
+  updateTrayMenu();
   tray.on('click', () => {
     if (currentMode === 'tray' || !mainWindow?.isVisible()) {
       applyWindowMode('mini');
@@ -199,6 +214,14 @@ function createTray() {
   });
   tray.on('double-click', () => applyWindowMode('full'));
 }
+
+ipcMain.on('klangdeck:set-locale', (event, requestedLocale) => {
+  if (event.sender !== mainWindow?.webContents || typeof requestedLocale !== 'string' ||
+      !Object.hasOwn(catalogs, requestedLocale)) return;
+  locale = requestedLocale;
+  mainWindow.setTitle(t(appTitle));
+  updateTrayMenu();
+});
 
 ipcMain.on('klangdeck:set-window-mode', (_event, mode) => {
   applyWindowMode(mode);

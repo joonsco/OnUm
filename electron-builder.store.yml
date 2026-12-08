@@ -1,0 +1,17 @@
+extends: ./electron-builder.yml
+directories:
+  buildResources: assets/store
+  output: release-store
+appx:
+  identityName: joonsco.OnUm
+  publisher: CN=4488806A-C102-4DC7-8AD6-5C1AF617E881
+  publisherDisplayName: joonsco
+  applicationId: OnUm
+  displayName: OnUm
+  backgroundColor: transparent
+  languages:
+    - ko-KR
+    - en-US
+    - ja-JP
+    - fr-FR
+  artifactName: "${productName}-${version}-Store-${arch}.${ext}"
