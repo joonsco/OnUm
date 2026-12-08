@@ -4,6 +4,8 @@
 
 # OnUm [온음]
 
+[개인정보 처리방침](PRIVACY.md)
+
 ## Run Locally
 
 **Prerequisites:**  Node.js
