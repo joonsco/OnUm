@@ -14,9 +14,6 @@ import { SystemTrayDock } from './components/SystemTrayDock';
 import {
   DEFAULT_EQ_PRESETS,
   DEFAULT_HIRES_SETTINGS,
-  INITIAL_GROUPS,
-  INITIAL_PLAYLISTS,
-  INITIAL_TRACKS,
 } from './data/initialLibrary';
 import {
   ActiveView,
@@ -32,6 +29,7 @@ import {
   WindowMode,
 } from './types/music';
 import { createTrackFromFile } from './utils/formatters';
+import { removeSampleGroups, removeSamplePlaylists } from './utils/sampleLibraryMigration';
 import {
   deleteLocalTrackFromDb,
   loadLocalTracksFromDb,
@@ -58,7 +56,7 @@ export default function App() {
   const [savedLyrics, setSavedLyrics] = useState(() =>
     loadStored<Record<string, LyricLine[]>>('klangdeck_lyrics', {})
   );
-  const [libraryTracks, setTracks] = useState<Track[]>(INITIAL_TRACKS);
+  const [libraryTracks, setTracks] = useState<Track[]>([]);
   const tracks = useMemo(() => libraryTracks.map((track) => {
     const lyrics = savedLyrics[track.id];
     if (!track.isLocal) return lyrics ? { ...track, lyrics } : track;
@@ -75,11 +73,11 @@ export default function App() {
       lyrics: lyrics ?? track.lyrics,
     };
   }), [libraryTracks, savedLyrics, t]);
-  const [groups, setGroups] = useState<PlaylistGroup[]>(() =>
-    loadStored('klangdeck_groups', INITIAL_GROUPS)
-  );
   const [playlists, setPlaylists] = useState<Playlist[]>(() =>
-    loadStored('klangdeck_playlists', INITIAL_PLAYLISTS)
+    removeSamplePlaylists(loadStored('klangdeck_playlists', []))
+  );
+  const [groups, setGroups] = useState<PlaylistGroup[]>(() =>
+    removeSampleGroups(loadStored('klangdeck_groups', []), playlists)
   );
 
   // Navigation & View State
@@ -89,12 +87,8 @@ export default function App() {
   const [windowMode, setWindowMode] = useState<WindowMode>('full');
 
   // Playback State
-  const [queueIds, setQueueIds] = useState<string[]>(() =>
-    INITIAL_TRACKS.map((t) => t.id)
-  );
-  const [currentTrackId, setCurrentTrackId] = useState<string | null>(
-    INITIAL_TRACKS[0]?.id ?? null
-  );
+  const [queueIds, setQueueIds] = useState<string[]>([]);
+  const [currentTrackId, setCurrentTrackId] = useState<string | null>(null);
   const [playbackStatus, setPlaybackStatus] = useState<PlaybackStatus>('stopped');
   const [currentTime, setCurrentTime] = useState(0);
   const [volume, setVolume] = useState(0.78);
@@ -165,12 +159,8 @@ export default function App() {
     [tracks, currentTrackId]
   );
 
-  // Initialize first track into audioEngine, load persisted local tracks, & sync Electron window bridge
+  // Restore the local library and subscribe to Electron window changes.
   useEffect(() => {
-    if (INITIAL_TRACKS[0]) {
-      audioEngine.loadTrack(INITIAL_TRACKS[0], false);
-    }
-
     void loadLocalTracksFromDb().then((storedTracks) => {
       if (storedTracks.length > 0) {
         setTracks((prev) => {
@@ -313,7 +303,11 @@ export default function App() {
   }, [handleNext, showToast, t]);
 
   const handleTogglePlayPause = useCallback(() => {
-    if (!currentTrack) return;
+    if (!currentTrack) {
+      const firstTrack = tracks[0];
+      if (firstTrack) playTrackById(firstTrack.id, tracks);
+      return;
+    }
     if (playbackStatus === 'playing') {
       audioEngine.pause();
       setPlaybackStatus('paused');
@@ -321,7 +315,7 @@ export default function App() {
       audioEngine.play();
       setPlaybackStatus('playing');
     }
-  }, [currentTrack, playbackStatus]);
+  }, [currentTrack, playbackStatus, playTrackById, tracks]);
 
   const handleStop = useCallback(() => {
     audioEngine.stop();
