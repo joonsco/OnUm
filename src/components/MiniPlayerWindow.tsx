@@ -16,6 +16,7 @@ import { formatTime } from '../utils/formatters';
 import { AlbumArtwork } from './AlbumArtwork';
 
 interface MiniPlayerWindowProps {
+  fillWindow?: boolean;
   track: Track | null;
   playbackStatus: PlaybackStatus;
   currentTime: number;
@@ -33,6 +34,7 @@ interface MiniPlayerWindowProps {
 }
 
 export const MiniPlayerWindow: React.FC<MiniPlayerWindowProps> = ({
+  fillWindow = false,
   track,
   playbackStatus,
   currentTime,
@@ -99,15 +101,18 @@ export const MiniPlayerWindow: React.FC<MiniPlayerWindowProps> = ({
 
   return (
     <div
-      style={{ transform: `translate3d(${position.x}px, ${position.y}px, 0)` }}
-      className="fixed top-0 left-0 z-40 w-[376px] bg-[#181B20] border border-white/[0.12] rounded-xl shadow-2xl overflow-hidden select-none"
+      style={fillWindow ? undefined : { transform: `translate3d(${position.x}px, ${position.y}px, 0)` }}
+      className={`fixed z-40 bg-[#181B20] select-none ${fillWindow
+        ? 'inset-0 overflow-auto'
+        : 'top-0 left-0 w-[376px] border border-white/[0.12] rounded-xl shadow-2xl overflow-hidden'
+      }`}
     >
       {/* Draggable Title Bar */}
       <div
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        className="h-9 px-3.5 bg-[#131519] border-b border-white/[0.07] flex items-center justify-between cursor-move"
+        onPointerDown={fillWindow ? undefined : handlePointerDown}
+        onPointerMove={fillWindow ? undefined : handlePointerMove}
+        onPointerUp={fillWindow ? undefined : handlePointerUp}
+        className={`h-9 px-3.5 bg-[#131519] border-b border-white/[0.07] flex items-center justify-between ${fillWindow ? "" : "cursor-move"}`}
       >
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-xs bg-[#F97316]" />

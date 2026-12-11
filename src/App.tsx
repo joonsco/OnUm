@@ -869,12 +869,15 @@ export default function App() {
       {/* Floating Draggable Mini Window Mode */}
       {windowMode === 'mini' && (
         <>
-          <div
-            className="fixed inset-0 z-30 bg-[#0B0C0E]/75 backdrop-blur-xs"
-            onClick={() => changeWindowMode('full')}
-            title={t("클릭하여 전체 창으로 복원")}
-          />
+          {desktopPlatform !== 'win32' && (
+            <div
+              className="fixed inset-0 z-30 bg-[#0B0C0E]/75 backdrop-blur-xs"
+              onClick={() => changeWindowMode('full')}
+              title={t("클릭하여 전체 창으로 복원")}
+            />
+          )}
           <MiniPlayerWindow
+            fillWindow={desktopPlatform === 'win32'}
             track={currentTrack}
             playbackStatus={playbackStatus}
             currentTime={currentTime}

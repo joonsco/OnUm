@@ -6,6 +6,8 @@ let mainWindow = null;
 let tray = null;
 let isQuitting = false;
 let currentMode = 'full';
+let lastVisibleMode = 'full';
+let fullWindowState = null;
 let locale = 'ko';
 
 const catalogs = {
@@ -109,8 +111,54 @@ function createTrayIcon() {
     : img;
 }
 
+function applyWindowsWindowMode(mode) {
+  const previousMode = currentMode === 'tray' ? lastVisibleMode : currentMode;
+  if (mode === 'tray') {
+    currentMode = 'tray';
+    mainWindow.hide();
+    mainWindow.setAlwaysOnTop(false);
+  } else {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    if (mode !== previousMode) {
+      if (mode === 'mini') {
+        fullWindowState = {
+          bounds: mainWindow.getNormalBounds(),
+          maximized: mainWindow.isMaximized(),
+        };
+        const { workArea } = screen.getDisplayMatching(mainWindow.getBounds());
+        if (fullWindowState.maximized) mainWindow.unmaximize();
+        mainWindow.setMinimumSize(1, 1);
+        mainWindow.setContentSize(400, 240);
+        const { width, height } = mainWindow.getBounds();
+        mainWindow.setPosition(
+          Math.max(workArea.x, workArea.x + workArea.width - width - 20),
+          Math.max(workArea.y, workArea.y + workArea.height - height - 20),
+        );
+        mainWindow.setResizable(false);
+      } else {
+        mainWindow.setResizable(true);
+        mainWindow.setMinimumSize(1024, 680);
+        if (fullWindowState) {
+          mainWindow.setBounds(fullWindowState.bounds);
+          if (fullWindowState.maximized) mainWindow.maximize();
+        }
+      }
+    }
+    currentMode = mode;
+    lastVisibleMode = mode;
+    mainWindow.setAlwaysOnTop(mode === 'mini', 'floating');
+    mainWindow.show();
+    mainWindow.focus();
+  }
+  mainWindow.webContents.send('klangdeck:window-mode-changed', mode);
+}
+
 function applyWindowMode(mode) {
-  if (!mainWindow) return;
+  if (!mainWindow || !['full', 'mini', 'tray'].includes(mode)) return;
+  if (process.platform === 'win32') {
+    applyWindowsWindowMode(mode);
+    return;
+  }
   currentMode = mode;
 
   if (mode === 'tray') {
@@ -205,6 +253,14 @@ function updateTrayMenu() {
 function createTray() {
   tray = new Tray(createTrayIcon());
   updateTrayMenu();
+  const restoreWindowsWindow = () => {
+    applyWindowMode(currentMode === 'tray' ? lastVisibleMode : currentMode);
+  };
+  if (process.platform === 'win32') {
+    tray.on('click', restoreWindowsWindow);
+    tray.on('double-click', restoreWindowsWindow);
+    return;
+  }
   tray.on('click', () => {
     if (currentMode === 'tray' || !mainWindow?.isVisible()) {
       applyWindowMode('mini');
@@ -223,8 +279,8 @@ ipcMain.on('klangdeck:set-locale', (event, requestedLocale) => {
   updateTrayMenu();
 });
 
-ipcMain.on('klangdeck:set-window-mode', (_event, mode) => {
-  applyWindowMode(mode);
+ipcMain.on('klangdeck:set-window-mode', (event, mode) => {
+  if (event.sender === mainWindow?.webContents) applyWindowMode(mode);
 });
 
 app.whenReady().then(async () => {
