@@ -47,9 +47,15 @@ function loadStored<T>(key: string, fallback: T): T {
 
 export default function App() {
   const { t, locale, setLocale } = useI18n();
-  const desktopPlatform = (
-    window as Window & { klangdeckDesktop?: { platform?: string } }
-  ).klangdeckDesktop?.platform;
+  const desktop = (window as Window & {
+    klangdeckDesktop?: {
+      platform?: string;
+      updateTrayPlayback?: (state: { title: string; playing: boolean }) => void;
+      onTrayCommand?: (callback: (command: string) => void) => () => void;
+    };
+  }).klangdeckDesktop;
+  const desktopPlatform = desktop?.platform;
+  const nativeMiniWindow = desktopPlatform === 'win32' || desktopPlatform === 'darwin';
   const showHiResSettings = desktopPlatform !== 'darwin';
 
   // Library & Collections State
@@ -322,6 +328,26 @@ export default function App() {
     setPlaybackStatus('stopped');
     setCurrentTime(0);
   }, []);
+
+  useEffect(() => {
+    if (desktopPlatform !== 'darwin') return;
+    desktop?.updateTrayPlayback?.({
+      title: currentTrack?.title ?? '',
+      playing: playbackStatus === 'playing',
+    });
+  }, [currentTrack?.title, desktop, desktopPlatform, playbackStatus]);
+
+  useEffect(() => {
+    if (desktopPlatform !== 'darwin') return;
+    return desktop?.onTrayCommand?.((command) => {
+      switch (command) {
+        case 'previous': handlePrev(); break;
+        case 'toggle': handleTogglePlayPause(); break;
+        case 'next': handleNext(); break;
+        case 'stop': handleStop(); break;
+      }
+    });
+  }, [desktop, desktopPlatform, handlePrev, handleTogglePlayPause, handleNext, handleStop]);
 
   const handleSeek = useCallback((time: number) => {
     audioEngine.seek(time);
@@ -869,7 +895,7 @@ export default function App() {
       {/* Floating Draggable Mini Window Mode */}
       {windowMode === 'mini' && (
         <>
-          {desktopPlatform !== 'win32' && (
+          {!nativeMiniWindow && (
             <div
               className="fixed inset-0 z-30 bg-[#0B0C0E]/75 backdrop-blur-xs"
               onClick={() => changeWindowMode('full')}
@@ -877,7 +903,7 @@ export default function App() {
             />
           )}
           <MiniPlayerWindow
-            fillWindow={desktopPlatform === 'win32'}
+            fillWindow={nativeMiniWindow}
             track={currentTrack}
             playbackStatus={playbackStatus}
             currentTime={currentTime}
@@ -900,7 +926,7 @@ export default function App() {
       )}
 
       {/* Bottom-Right Windows Taskbar Tray Minimized Mode */}
-      {windowMode === 'tray' && (
+      {windowMode === 'tray' && !nativeMiniWindow && (
         <SystemTrayDock
           track={currentTrack}
           playbackStatus={playbackStatus}

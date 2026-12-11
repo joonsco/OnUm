@@ -9,6 +9,7 @@ let currentMode = 'full';
 let lastVisibleMode = 'full';
 let fullWindowState = null;
 let locale = 'ko';
+let trayPlayback = { title: '', playing: false };
 
 const catalogs = {
   ko: {},
@@ -111,7 +112,13 @@ function createTrayIcon() {
     : img;
 }
 
-function applyWindowsWindowMode(mode) {
+function applyWindowMode(mode) {
+  if (!mainWindow || !['full', 'mini', 'tray'].includes(mode)) return;
+  if (mode === 'mini' && mainWindow.isFullScreen?.()) {
+    mainWindow.once('leave-full-screen', () => applyWindowMode('mini'));
+    mainWindow.setFullScreen(false);
+    return;
+  }
   const previousMode = currentMode === 'tray' ? lastVisibleMode : currentMode;
   if (mode === 'tray') {
     currentMode = 'tray';
@@ -153,45 +160,6 @@ function applyWindowsWindowMode(mode) {
   mainWindow.webContents.send('klangdeck:window-mode-changed', mode);
 }
 
-function applyWindowMode(mode) {
-  if (!mainWindow || !['full', 'mini', 'tray'].includes(mode)) return;
-  if (process.platform === 'win32') {
-    applyWindowsWindowMode(mode);
-    return;
-  }
-  currentMode = mode;
-
-  if (mode === 'tray') {
-    mainWindow.hide();
-    mainWindow.setAlwaysOnTop(false);
-  } else if (mode === 'mini') {
-    const workArea = screen.getPrimaryDisplay().workArea;
-    const width = 400;
-    const height = 240;
-    mainWindow.setResizable(false);
-    mainWindow.setMinimumSize(360, 210);
-    mainWindow.setBounds({
-      x: workArea.x + workArea.width - width - 20,
-      y: workArea.y + workArea.height - height - 20,
-      width,
-      height,
-    });
-    mainWindow.setAlwaysOnTop(true, 'floating');
-    mainWindow.show();
-    mainWindow.focus();
-  } else {
-    mainWindow.setAlwaysOnTop(false);
-    mainWindow.setResizable(true);
-    mainWindow.setMinimumSize(1024, 680);
-    mainWindow.setSize(1360, 860);
-    mainWindow.center();
-    mainWindow.show();
-    mainWindow.focus();
-  }
-
-  mainWindow.webContents.send('klangdeck:window-mode-changed', mode);
-}
-
 async function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1360,
@@ -223,7 +191,22 @@ function updateTrayMenu() {
   if (!tray) return;
   tray.setToolTip(t(appTitle));
 
-  const contextMenu = Menu.buildFromTemplate([
+  const items = [];
+  if (process.platform === 'darwin') {
+    const { title, playing } = trayPlayback;
+    const send = (command) => mainWindow?.webContents.send('klangdeck:tray-command', command);
+    const characters = Array.from(title);
+    tray.setTitle(playing && characters.length > 26 ? characters.slice(0, 25).join('') + '…' : playing ? title : '');
+    items.push(
+      { label: title || t('재생 중인 곡 없음'), enabled: false },
+      { label: t('이전 곡'), enabled: Boolean(title), click: () => send('previous') },
+      { label: t(playing ? '일시정지' : '재생'), enabled: Boolean(title), click: () => send('toggle') },
+      { label: t('다음 곡'), enabled: Boolean(title), click: () => send('next') },
+      { label: t('정지'), enabled: Boolean(title), click: () => send('stop') },
+      { type: 'separator' },
+    );
+  }
+  items.push(
     {
       label: t('전체 창 열기'),
       click: () => applyWindowMode('full'),
@@ -245,31 +228,29 @@ function updateTrayMenu() {
         app.quit();
       },
     },
-  ]);
+  );
 
-  tray.setContextMenu(contextMenu);
+  tray.setContextMenu(Menu.buildFromTemplate(items));
 }
 
 function createTray() {
   tray = new Tray(createTrayIcon());
   updateTrayMenu();
-  const restoreWindowsWindow = () => {
-    applyWindowMode(currentMode === 'tray' ? lastVisibleMode : currentMode);
-  };
   if (process.platform === 'win32') {
-    tray.on('click', restoreWindowsWindow);
-    tray.on('double-click', restoreWindowsWindow);
-    return;
+    const restoreFromTray = () => applyWindowMode(currentMode === 'tray' ? lastVisibleMode : currentMode);
+    tray.on('click', restoreFromTray);
+    tray.on('double-click', restoreFromTray);
   }
-  tray.on('click', () => {
-    if (currentMode === 'tray' || !mainWindow?.isVisible()) {
-      applyWindowMode('mini');
-    } else {
-      applyWindowMode('full');
-    }
-  });
-  tray.on('double-click', () => applyWindowMode('full'));
 }
+
+ipcMain.on('klangdeck:tray-playback', (event, state) => {
+  if (process.platform !== 'darwin' || event.sender !== mainWindow?.webContents ||
+      typeof state?.title !== 'string' || typeof state?.playing !== 'boolean') return;
+  const title = state.title.replace(/[\r\n\t]/g, ' ').trim().slice(0, 180);
+  if (trayPlayback.title === title && trayPlayback.playing === state.playing) return;
+  trayPlayback = { title, playing: state.playing };
+  updateTrayMenu();
+});
 
 ipcMain.on('klangdeck:set-locale', (event, requestedLocale) => {
   if (event.sender !== mainWindow?.webContents || typeof requestedLocale !== 'string' ||
